@@ -40,5 +40,17 @@ public class Application {
         this.id = id;
     }
 
+    public void changeStage(StageType stageType, String stageName){
+        if (this.result != ApplicationResult.IN_PROGRESS) {
+            throw new IllegalStateException("현재 결과="+this.result);
+        }
+        this.stageType = stageType;
+        this.stageName = stageName;
+        this.updatedAt = LocalDateTime.now();
+    }
 
+    public void changeResult(ApplicationResult result){
+        this.result = result;
+        this.updatedAt = LocalDateTime.now();
+    }
 }

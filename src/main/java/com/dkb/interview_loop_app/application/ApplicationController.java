@@ -30,4 +30,18 @@ public class ApplicationController {
     public void delete(@PathVariable Long id){
         applicationService.delete(id);
     }
+
+    @PatchMapping("/applications/{id}/stage")
+    public Application changeStage(@PathVariable Long id,
+                                   @RequestBody ApplicationStageUpdateRequest request) {
+        return applicationService.changeStage(id, request);
+    }
+
+    @PatchMapping("/applications/{id}/result")
+    public Application changeResult(@PathVariable Long id,
+                                   @RequestBody ApplicationResultUpdateRequest request) {
+        return applicationService.changeResult(id, request);
+    }
+
+
 }

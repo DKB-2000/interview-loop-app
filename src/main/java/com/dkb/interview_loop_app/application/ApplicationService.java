@@ -29,4 +29,16 @@ public class ApplicationService {
         findById(id);
         applicationRepository.deleteById(id);
     }
+
+    public Application changeStage(Long id, ApplicationStageUpdateRequest request){
+        Application application = findById(id);
+        application.changeStage(request.stageType(), request.stageName());
+        return application;
+    }
+
+    public Application changeResult(Long id, ApplicationResultUpdateRequest request){
+        Application application = findById(id);
+        application.changeResult(request.result());
+        return application;
+    }
 }
