@@ -41,4 +41,10 @@ public class ApplicationService {
         application.changeResult(request.result());
         return application;
     }
+
+    public Application update(Long id, ApplicationUpdateRequest request){
+        Application application = findById(id);
+        application.updateBasicInfo(request.companyName(),request.position(),request.source(),request.jobPostingUrl(),request.deadline(),request.appliedAt(),request.memo());
+        return application;
+    }
 }

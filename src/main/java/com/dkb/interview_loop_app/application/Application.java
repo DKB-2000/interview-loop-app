@@ -53,4 +53,15 @@ public class Application {
         this.result = result;
         this.updatedAt = LocalDateTime.now();
     }
+
+    public void updateBasicInfo(String companyName, String position, ApplicationSource source, String jobPostingUrl, LocalDate deadline ,LocalDate appliedAt, String memo){
+        this.companyName = companyName;
+        this.position = position;
+        this.source = source;
+        this.jobPostingUrl = jobPostingUrl;
+        this.deadline = deadline;
+        this.appliedAt = appliedAt;
+        this.memo = memo;
+        this.updatedAt = LocalDateTime.now();
+    }
 }

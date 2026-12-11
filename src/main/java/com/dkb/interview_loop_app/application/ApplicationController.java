@@ -43,5 +43,8 @@ public class ApplicationController {
         return applicationService.changeResult(id, request);
     }
 
-
+    @PutMapping("/applications/{id}")
+    public Application update(@PathVariable Long id, @RequestBody ApplicationUpdateRequest request){
+        return applicationService.update(id, request);
+    }
 }
