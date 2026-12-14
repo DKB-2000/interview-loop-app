@@ -1,0 +1,107 @@
+package com.dkb.interview_loop_app.application;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+@WebMvcTest(ApplicationController.class)
+class ApplicationControllerTest {
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @MockitoBean
+    ApplicationService applicationService;
+
+    @Test
+    @DisplayName("없는 id를 조회하면 404를 응답한다")
+    void findById_notFound() throws Exception {
+        // given
+        given(applicationService.findById(999L))
+                .willThrow(new ApplicationNotFoundException(999L));
+
+        // when & then
+        mockMvc.perform(get("/applications/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("지원 내역이 없습니다. id=999"));
+    }
+
+    @Test
+    @DisplayName("회사명이 비어 있으면 400과 필드별 에러를 응답하고, Service는 호출하지 않는다")
+    void create_blankCompanyName() throws Exception {
+        // given
+        String body = """
+                {"companyName": "", "position": "백엔드 개발자", "stageType": "APPLIED"}
+                """;
+
+        // when & then
+        mockMvc.perform(post("/applications")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.companyName").value("회사명은 필수입니다."))
+                .andExpect(jsonPath("$.errors.source").exists());
+
+        then(applicationService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("단건 조회에 성공하면 200과 응답 필드를 돌려준다")
+    void findById_success() throws Exception {
+        // given
+        Application application = new Application("테스트회사", "백엔드 개발자", ApplicationSource.WANTED,
+                null, null, null, StageType.APPLIED, "서류 제출", null);
+        application.assignId(1L);
+        given(applicationService.findById(1L)).willReturn(application);
+
+        // when & then
+        mockMvc.perform(get("/applications/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.companyName").value("테스트회사"))
+                .andExpect(jsonPath("$.position").value("백엔드 개발자"))
+                .andExpect(jsonPath("$.result").value("IN_PROGRESS"));
+    }
+
+    @Test
+    @DisplayName("합격한 지원 내역의 단계를 바꾸면 409를 응답한다")
+    void changeStage_afterFinalized_conflict() throws Exception {
+        // given
+        given(applicationService.changeStage(eq(1L), any()))
+                .willThrow(new IllegalStateException("현재 결과=PASSED"));
+        String body = """
+                {"stageType": "OFFER", "stageName": "처우 협의"}
+                """;
+
+        // when & then
+        mockMvc.perform(patch("/applications/1/stage")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @DisplayName("enum 값이 틀리면 400을 응답한다")
+    void create_invalidEnum() throws Exception {
+        // given
+        String body = """
+                {"companyName": "테스트회사", "position": "백엔드 개발자", "source": "wanted", "stageType": "APPLIED"}
+                """;
+
+        // when & then
+        mockMvc.perform(post("/applications")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest());
+    }
+}
