@@ -1,12 +1,18 @@
 {
   "info": {
     "name": "interview-loop-app",
-    "description": "지원 내역 API 테스트. 위에서부터 순서대로 실행한다 (컬렉션 Run 가능). 1번 등록 응답의 id를 applicationId 변수에 자동 저장한다.",
+    "description": "지원 내역 API 테스트. 위에서부터 순서대로 실행한다 (컬렉션 Run 가능). 1번 등록 응답의 id를 applicationId 변수에 자동 저장한다. [400] 항목은 입력값 검증 테스트.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "applicationId", "value": "1" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "applicationId",
+      "value": "1"
+    }
   ],
   "item": [
     {
@@ -27,12 +33,21 @@
       ],
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/applications",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"companyName\": \"테스트회사\",\n  \"position\": \"백엔드 개발자\",\n  \"source\": \"WANTED\",\n  \"jobPostingUrl\": \"https://example.com/jobs/1\",\n  \"deadline\": \"2026-12-31\",\n  \"appliedAt\": \"2026-12-14\",\n  \"stageType\": \"APPLIED\",\n  \"stageName\": \"서류 제출\",\n  \"memo\": \"첫 지원\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         }
       }
     },
@@ -93,7 +108,246 @@
       }
     },
     {
-      "name": "05. 기본 정보 수정 (200)",
+      "name": "05. [400] 회사명 빈 값 + 지원 경로 없음",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('errors에 companyName 포함', () => pm.expect(pm.response.json().errors).to.have.property('companyName'));",
+              "pm.test('errors에 source 포함', () => pm.expect(pm.response.json().errors).to.have.property('source'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/applications",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyName\": \"\",\n  \"position\": \"백엔드 개발자\",\n  \"stageType\": \"APPLIED\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "06. [400] 회사명 공백만",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('errors에 companyName 포함', () => pm.expect(pm.response.json().errors).to.have.property('companyName'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/applications",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyName\": \"   \",\n  \"position\": \"백엔드 개발자\",\n  \"source\": \"WANTED\",\n  \"stageType\": \"APPLIED\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "07. [400] enum 값 틀림 (소문자)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('stack trace가 노출되지 않음', () => pm.expect(pm.response.text()).to.not.include('trace'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/applications",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyName\": \"테스트회사\",\n  \"position\": \"백엔드 개발자\",\n  \"source\": \"wanted\",\n  \"stageType\": \"APPLIED\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "08. [400] JSON 문법 오류",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('stack trace가 노출되지 않음', () => pm.expect(pm.response.text()).to.not.include('trace'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/applications",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyName\": \n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "09. [400] 기본 정보 수정 - 포지션 없음",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('errors에 position 포함', () => pm.expect(pm.response.json().errors).to.have.property('position'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/applications/{{applicationId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyName\": \"테스트회사\",\n  \"source\": \"WANTED\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "10. [400] 단계 변경 - 빈 본문",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('errors에 stageType 포함', () => pm.expect(pm.response.json().errors).to.have.property('stageType'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/applications/{{applicationId}}/stage",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "11. [400] 결과 변경 - 빈 본문",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('errors에 result 포함', () => pm.expect(pm.response.json().errors).to.have.property('result'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/applications/{{applicationId}}/result",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "12. 기본 정보 수정 (200)",
       "event": [
         {
           "listen": "test",
@@ -108,17 +362,26 @@
       ],
       "request": {
         "method": "PUT",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/applications/{{applicationId}}",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"companyName\": \"테스트회사\",\n  \"position\": \"백엔드 개발자 (Java)\",\n  \"source\": \"WANTED\",\n  \"jobPostingUrl\": \"https://example.com/jobs/1\",\n  \"deadline\": \"2026-12-31\",\n  \"appliedAt\": \"2026-12-14\",\n  \"memo\": \"포지션명 수정\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         }
       }
     },
     {
-      "name": "06. 단계 변경 (200)",
+      "name": "13. 단계 변경 (200)",
       "event": [
         {
           "listen": "test",
@@ -133,17 +396,26 @@
       ],
       "request": {
         "method": "PATCH",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/applications/{{applicationId}}/stage",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"stageType\": \"PRACTICAL_INTERVIEW\",\n  \"stageName\": \"1차 실무 면접\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         }
       }
     },
     {
-      "name": "07. 결과를 합격으로 변경 (200)",
+      "name": "14. 결과를 합격으로 변경 (200)",
       "event": [
         {
           "listen": "test",
@@ -158,17 +430,26 @@
       ],
       "request": {
         "method": "PATCH",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/applications/{{applicationId}}/result",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"result\": \"PASSED\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         }
       }
     },
     {
-      "name": "08. 합격 후 단계 변경 (409)",
+      "name": "15. 합격 후 단계 변경 (409)",
       "event": [
         {
           "listen": "test",
@@ -183,17 +464,26 @@
       ],
       "request": {
         "method": "PATCH",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/applications/{{applicationId}}/stage",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"stageType\": \"OFFER\",\n  \"stageName\": \"처우 협의\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         }
       }
     },
     {
-      "name": "09. 삭제 (200)",
+      "name": "16. 삭제 (200)",
       "event": [
         {
           "listen": "test",
@@ -211,7 +501,7 @@
       }
     },
     {
-      "name": "10. 삭제한 id 다시 조회 (404)",
+      "name": "17. 삭제한 id 다시 조회 (404)",
       "event": [
         {
           "listen": "test",

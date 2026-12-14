@@ -1,5 +1,6 @@
 package com.dkb.interview_loop_app.application;
 
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -12,7 +13,7 @@ public class ApplicationController {
         this.applicationService = applicationService;
     }
     @PostMapping("/applications")
-    public Application create(@RequestBody ApplicationCreateRequest request){
+    public Application create(@Valid @RequestBody ApplicationCreateRequest request){
         return applicationService.create(request.toEntity());
     }
 
@@ -33,18 +34,18 @@ public class ApplicationController {
 
     @PatchMapping("/applications/{id}/stage")
     public Application changeStage(@PathVariable Long id,
-                                   @RequestBody ApplicationStageUpdateRequest request) {
+                                   @Valid @RequestBody ApplicationStageUpdateRequest request) {
         return applicationService.changeStage(id, request);
     }
 
     @PatchMapping("/applications/{id}/result")
     public Application changeResult(@PathVariable Long id,
-                                   @RequestBody ApplicationResultUpdateRequest request) {
+                                    @Valid @RequestBody ApplicationResultUpdateRequest request) {
         return applicationService.changeResult(id, request);
     }
 
     @PutMapping("/applications/{id}")
-    public Application update(@PathVariable Long id, @RequestBody ApplicationUpdateRequest request){
+    public Application update(@PathVariable Long id, @Valid @RequestBody ApplicationUpdateRequest request){
         return applicationService.update(id, request);
     }
 }
