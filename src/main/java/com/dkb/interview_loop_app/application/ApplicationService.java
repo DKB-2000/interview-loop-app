@@ -22,7 +22,7 @@ public class ApplicationService {
 
     public Application findById(Long id) {
         return applicationRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("지원 내역이 없습니다. id=" + id));
+                .orElseThrow(() -> new ApplicationNotFoundException(id));
     }
 
     public void delete(Long id){

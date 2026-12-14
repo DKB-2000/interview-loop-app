@@ -1,0 +1,232 @@
+{
+  "info": {
+    "name": "interview-loop-app",
+    "description": "지원 내역 API 테스트. 위에서부터 순서대로 실행한다 (컬렉션 Run 가능). 1번 등록 응답의 id를 applicationId 변수에 자동 저장한다.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "applicationId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "01. 등록 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('applicationId', body.id);",
+              "pm.test('결과는 IN_PROGRESS로 시작', () => pm.expect(body.result).to.eql('IN_PROGRESS'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/applications",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyName\": \"테스트회사\",\n  \"position\": \"백엔드 개발자\",\n  \"source\": \"WANTED\",\n  \"jobPostingUrl\": \"https://example.com/jobs/1\",\n  \"deadline\": \"2026-12-31\",\n  \"appliedAt\": \"2026-12-14\",\n  \"stageType\": \"APPLIED\",\n  \"stageName\": \"서류 제출\",\n  \"memo\": \"첫 지원\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "02. 전체 조회 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('배열로 응답', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/applications"
+      }
+    },
+    {
+      "name": "03. 단건 조회 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/applications/{{applicationId}}"
+      }
+    },
+    {
+      "name": "04. 없는 id 조회 (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+              "pm.test('ProblemDetail 형식', () => pm.expect(pm.response.json().title).to.eql('Not Found'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/applications/999"
+      }
+    },
+    {
+      "name": "05. 기본 정보 수정 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('포지션이 바뀜', () => pm.expect(pm.response.json().position).to.eql('백엔드 개발자 (Java)'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/applications/{{applicationId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"companyName\": \"테스트회사\",\n  \"position\": \"백엔드 개발자 (Java)\",\n  \"source\": \"WANTED\",\n  \"jobPostingUrl\": \"https://example.com/jobs/1\",\n  \"deadline\": \"2026-12-31\",\n  \"appliedAt\": \"2026-12-14\",\n  \"memo\": \"포지션명 수정\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "06. 단계 변경 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('단계가 바뀜', () => pm.expect(pm.response.json().stageType).to.eql('PRACTICAL_INTERVIEW'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/applications/{{applicationId}}/stage",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"stageType\": \"PRACTICAL_INTERVIEW\",\n  \"stageName\": \"1차 실무 면접\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "07. 결과를 합격으로 변경 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('결과가 PASSED', () => pm.expect(pm.response.json().result).to.eql('PASSED'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/applications/{{applicationId}}/result",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"result\": \"PASSED\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "08. 합격 후 단계 변경 (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+              "pm.test('ProblemDetail 형식', () => pm.expect(pm.response.json().title).to.eql('Conflict'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/applications/{{applicationId}}/stage",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"stageType\": \"OFFER\",\n  \"stageName\": \"처우 협의\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "09. 삭제 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/applications/{{applicationId}}"
+      }
+    },
+    {
+      "name": "10. 삭제한 id 다시 조회 (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/applications/{{applicationId}}"
+      }
+    }
+  ]
+}
