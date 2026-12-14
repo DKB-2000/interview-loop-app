@@ -13,9 +13,9 @@ public record ApplicationResponse(
         LocalDate appliedAt,
         StageType stageType,
         String stageName,
-        ApplicationResult result,
         String memo,
         LocalDateTime createdAt,
+        ApplicationResult result,
         LocalDateTime updatedAt
 ) {
     public static ApplicationResponse from(Application application) {
@@ -29,9 +29,9 @@ public record ApplicationResponse(
                 application.getAppliedAt(),
                 application.getStageType(),
                 application.getStageName(),
-                application.getResult(),
                 application.getMemo(),
                 application.getCreatedAt(),
+                application.getResult(),
                 application.getUpdatedAt()
         );
     }
