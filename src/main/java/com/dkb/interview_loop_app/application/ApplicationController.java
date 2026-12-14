@@ -13,18 +13,20 @@ public class ApplicationController {
         this.applicationService = applicationService;
     }
     @PostMapping("/applications")
-    public Application create(@Valid @RequestBody ApplicationCreateRequest request){
-        return applicationService.create(request.toEntity());
+    public ApplicationResponse create(@Valid @RequestBody ApplicationCreateRequest request){
+        return ApplicationResponse.from(applicationService.create(request.toEntity()));
     }
 
     @GetMapping("/applications")
-    public List<Application> findAll(){
-        return applicationService.findAll();
+    public List<ApplicationResponse> findAll() {
+        return applicationService.findAll().stream()
+                .map(ApplicationResponse::from)
+                .toList();
     }
 
     @GetMapping("/applications/{id}")
-    public Application findById(@PathVariable Long id){
-        return applicationService.findById(id);
+    public ApplicationResponse findById(@PathVariable Long id) {
+        return ApplicationResponse.from(applicationService.findById(id));
     }
 
     @DeleteMapping("/applications/{id}")
@@ -33,19 +35,19 @@ public class ApplicationController {
     }
 
     @PatchMapping("/applications/{id}/stage")
-    public Application changeStage(@PathVariable Long id,
+    public ApplicationResponse changeStage(@PathVariable Long id,
                                    @Valid @RequestBody ApplicationStageUpdateRequest request) {
-        return applicationService.changeStage(id, request);
+        return ApplicationResponse.from(applicationService.changeStage(id,request));
     }
 
     @PatchMapping("/applications/{id}/result")
-    public Application changeResult(@PathVariable Long id,
+    public ApplicationResponse changeResult(@PathVariable Long id,
                                     @Valid @RequestBody ApplicationResultUpdateRequest request) {
-        return applicationService.changeResult(id, request);
+        return ApplicationResponse.from(applicationService.changeResult(id,request));
     }
 
     @PutMapping("/applications/{id}")
-    public Application update(@PathVariable Long id, @Valid @RequestBody ApplicationUpdateRequest request){
-        return applicationService.update(id, request);
+    public ApplicationResponse update(@PathVariable Long id, @Valid @RequestBody ApplicationUpdateRequest request){
+        return ApplicationResponse.from(applicationService.update(id,request));
     }
 }
