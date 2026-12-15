@@ -1,23 +1,48 @@
 package com.dkb.interview_loop_app.application;
 
+import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+@Entity
+@Table(name="application")
 @Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Application {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false)
     private String companyName;
+
+    @Column(nullable = false)
     private String position;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private ApplicationSource source;
     private String jobPostingUrl;
     private LocalDate deadline;
     private LocalDate appliedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private StageType stageType;
+
     private String stageName;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private ApplicationResult result;
+
+    @Column(length = 1000)
     private String memo;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -34,10 +59,6 @@ public class Application {
         this.memo = memo;
         this.createdAt = LocalDateTime.now();
         this.updatedAt = this.createdAt;
-    }
-
-    public void assignId(Long id) {
-        this.id = id;
     }
 
     public void changeStage(StageType stageType, String stageName){

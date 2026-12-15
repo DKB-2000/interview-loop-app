@@ -7,7 +7,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
+import org.springframework.test.util.ReflectionTestUtils;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -61,9 +61,8 @@ class ApplicationControllerTest {
         // given
         Application application = new Application("테스트회사", "백엔드 개발자", ApplicationSource.WANTED,
                 null, null, null, StageType.APPLIED, "서류 제출", null);
-        application.assignId(1L);
         given(applicationService.findById(1L)).willReturn(application);
-
+        ReflectionTestUtils.setField(application, "id", 1L);
         // when & then
         mockMvc.perform(get("/applications/1"))
                 .andExpect(status().isOk())
