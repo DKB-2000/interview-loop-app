@@ -353,7 +353,65 @@
       }
     },
     {
-      "name": "12. 기본 정보 수정 (200)",
+      "name": "12. [400] 목록 조회 - 허용하지 않은 정렬 필드",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('정렬 필드 안내', () => pm.expect(pm.response.json().detail).to.include('memo'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/applications?sort=memo"
+      }
+    },
+    {
+      "name": "13. [400] 목록 조회 - 필터 값 틀림",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('파라미터 이름 안내', () => pm.expect(pm.response.json().detail).to.include('result'));",
+              "pm.test('stack trace가 노출되지 않음', () => pm.expect(pm.response.text()).to.not.include('trace'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/applications?result=wrong"
+      }
+    },
+    {
+      "name": "14. 목록 조회 - 페이지 크기는 최대 100 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('size가 100으로 제한됨', () => pm.expect(pm.response.json().size).to.eql(100));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/applications?size=5000"
+      }
+    },
+    {
+      "name": "15. 기본 정보 수정 (200)",
       "event": [
         {
           "listen": "test",
@@ -387,7 +445,7 @@
       }
     },
     {
-      "name": "13. 단계 변경 (200)",
+      "name": "16. 단계 변경 (200)",
       "event": [
         {
           "listen": "test",
@@ -421,7 +479,7 @@
       }
     },
     {
-      "name": "14. 결과를 합격으로 변경 (200)",
+      "name": "17. 결과를 합격으로 변경 (200)",
       "event": [
         {
           "listen": "test",
@@ -455,7 +513,7 @@
       }
     },
     {
-      "name": "15. 합격 후 단계 변경 (409)",
+      "name": "18. 합격 후 단계 변경 (409)",
       "event": [
         {
           "listen": "test",
@@ -489,7 +547,7 @@
       }
     },
     {
-      "name": "16. 삭제 (200)",
+      "name": "19. 삭제 (200)",
       "event": [
         {
           "listen": "test",
@@ -507,7 +565,7 @@
       }
     },
     {
-      "name": "17. 삭제한 id 다시 조회 (404)",
+      "name": "20. 삭제한 id 다시 조회 (404)",
       "event": [
         {
           "listen": "test",

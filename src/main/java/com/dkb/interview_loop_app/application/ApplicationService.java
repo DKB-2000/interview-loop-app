@@ -4,10 +4,15 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Set;
 
 @Service
 @Transactional(readOnly = true)
 public class ApplicationService {
+
+    private static final Set<String> SORTABLE_PROPERTIES =
+            Set.of("createdAt", "updatedAt", "appliedAt", "deadline", "companyName");
+
     private final ApplicationRepository applicationRepository;
 
     public ApplicationService(ApplicationRepository applicationRepository) {
@@ -20,6 +25,11 @@ public class ApplicationService {
     }
 
     public Page<Application> search(ApplicationResult result, StageType stageType, Pageable pageable) {
+        pageable.getSort().forEach(order -> {
+            if (!SORTABLE_PROPERTIES.contains(order.getProperty())) {
+                throw new InvalidSortPropertyException(order.getProperty());
+            }
+        });
         return applicationRepository.search(result, stageType, pageable);
     }
 
