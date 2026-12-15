@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>04 지원 내역 목록 · interview-loop</title>
+<style>
+/* ===== Tokens (docs/design/tokens.md v1) ===== */
+:root{
+  --color-primary:#415F91;--color-on-primary:#FFFFFF;--color-primary-container:#D6E3FF;--color-on-primary-container:#284777;
+  --color-secondary:#565F71;--color-on-secondary:#FFFFFF;--color-secondary-container:#DAE2F9;--color-on-secondary-container:#3E4759;
+  --color-tertiary:#705575;--color-on-tertiary:#FFFFFF;--color-tertiary-container:#FAD8FD;--color-on-tertiary-container:#573E5C;
+  --color-error:#BA1A1A;--color-on-error:#FFFFFF;--color-error-container:#FFDAD6;--color-on-error-container:#93000A;
+  --color-surface:#F9F9FF;--color-on-surface:#191C20;--color-on-surface-variant:#44474E;
+  --color-surface-container-lowest:#FFFFFF;--color-surface-container-low:#F3F3FA;--color-surface-container:#EDEDF4;--color-surface-container-high:#E7E8EE;--color-surface-container-highest:#E2E2E9;
+  --color-outline:#74777F;--color-outline-variant:#C4C6D0;
+  --color-inverse-surface:#2E3036;--color-inverse-on-surface:#F0F0F7;--color-inverse-primary:#AAC7FF;
+  /* Extended: AppStatusColors */
+  --color-result-in-progress:#D6E3FF;--color-on-result-in-progress:#284777;
+  --color-result-passed:#CDEDA3;--color-on-result-passed:#354E16;
+  --color-result-rejected:#FFDAD6;--color-on-result-rejected:#93000A;
+  --color-result-withdrawn:#E2E2E9;--color-on-result-withdrawn:#44474E;
+  --color-success:#4C662B;
+
+  --font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --type-headline-small-size:24px;--type-headline-small-line:32px;
+  --type-title-large-size:22px;--type-title-large-line:28px;
+  --type-title-medium-size:16px;--type-title-medium-line:24px;
+  --type-title-small-size:14px;--type-title-small-line:20px;
+  --type-body-large-size:16px;--type-body-large-line:24px;
+  --type-body-medium-size:14px;--type-body-medium-line:20px;
+  --type-body-small-size:12px;--type-body-small-line:16px;
+  --type-label-large-size:14px;--type-label-large-line:20px;
+  --type-label-medium-size:12px;--type-label-medium-line:16px;
+
+  --space-xxs:2px;--space-xs:4px;--space-sm:8px;--space-md:12px;--space-lg:16px;--space-xl:24px;--space-xxl:32px;
+  --shape-extra-small:4px;--shape-small:8px;--shape-medium:12px;--shape-large:16px;--shape-extra-large:28px;--shape-full:9999px;
+}
+.dark{
+  --color-primary:#AAC7FF;--color-on-primary:#0A305F;--color-primary-container:#284777;--color-on-primary-container:#D6E3FF;
+  --color-secondary:#BEC6DC;--color-on-secondary:#283141;--color-secondary-container:#3E4759;--color-on-secondary-container:#DAE2F9;
+  --color-tertiary:#DDBCE0;--color-on-tertiary:#3F2844;--color-tertiary-container:#573E5C;--color-on-tertiary-container:#FAD8FD;
+  --color-error:#FFB4AB;--color-on-error:#690005;--color-error-container:#93000A;--color-on-error-container:#FFDAD6;
+  --color-surface:#111318;--color-on-surface:#E2E2E9;--color-on-surface-variant:#C4C6D0;
+  --color-surface-container-lowest:#0C0E13;--color-surface-container-low:#191C20;--color-surface-container:#1D2024;--color-surface-container-high:#282A2F;--color-surface-container-highest:#33353A;
+  --color-outline:#8E9099;--color-outline-variant:#44474E;
+  --color-inverse-surface:#E2E2E9;--color-inverse-on-surface:#2E3036;--color-inverse-primary:#415F91;
+  --color-result-in-progress:#284777;--color-on-result-in-progress:#D6E3FF;
+  --color-result-passed:#354E16;--color-on-result-passed:#CDEDA3;
+  --color-result-rejected:#93000A;--color-on-result-rejected:#FFDAD6;
+  --color-result-withdrawn:#33353A;--color-on-result-withdrawn:#C4C6D0;
+  --color-success:#B1D18A;
+}
+/* Font scale 150% preview (OS 글꼴 크기) */
+.fs150{
+  --type-headline-small-size:36px;--type-headline-small-line:48px;
+  --type-title-large-size:33px;--type-title-large-line:42px;
+  --type-title-medium-size:24px;--type-title-medium-line:36px;
+  --type-title-small-size:21px;--type-title-small-line:30px;
+  --type-body-large-size:24px;--type-body-large-line:36px;
+  --type-body-medium-size:21px;--type-body-medium-line:30px;
+  --type-body-small-size:18px;--type-body-small-line:24px;
+  --type-label-large-size:21px;--type-label-large-line:30px;
+  --type-label-medium-size:18px;--type-label-medium-line:24px;
+}
+
+/* ===== Board (presentation only, not part of the app) ===== */
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#D5D6DB;font-family:var(--font-family);color:#1b1b1f}
+h1.board-title{font:600 20px/28px var(--font-family);margin:0 0 4px}
+p.board-desc{font:400 13px/20px var(--font-family);margin:0 0 16px;max-width:1100px}
+.toggle{font:500 13px var(--font-family);display:inline-flex;gap:6px;align-items:center;margin-bottom:20px}
+#show-targets:checked ~ .board [data-tap]{outline:2px dashed #D0006F;outline-offset:-2px}
+.board{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.state{width:360px;display:flex;flex-direction:column;gap:8px}
+.state-label{font:600 14px/20px var(--font-family)}
+.state-note{font:400 12px/18px var(--font-family);color:#333}
+
+/* ===== Phone frame ===== */
+.frame{width:360px;height:800px;position:relative;overflow:hidden;border-radius:20px;box-shadow:0 0 0 1px #9a9aa2;
+  background:var(--color-surface);color:var(--color-on-surface);display:flex;flex-direction:column;font-family:var(--font-family)}
+.frame.short{height:auto}
+.statusbar{height:24px;flex:none;padding:0 var(--space-lg);display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;font-weight:500;color:var(--color-on-surface-variant)}
+.appbar{height:64px;flex:none;display:flex;align-items:center;padding:0 var(--space-xs);gap:0}
+.appbar .title{flex:1;min-width:0;font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500;
+  padding:0 var(--space-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .icon-btn + .title{padding-left:var(--space-xs)}
+.appbar.scrolled{background:var(--color-surface-container)}
+.content{flex:1;min-height:0;overflow:hidden;position:relative}
+.pad{padding:0 var(--space-lg)}
+
+svg.i{width:24px;height:24px;fill:currentColor;flex:none}
+svg.i18{width:18px;height:18px}
+svg.i16{width:16px;height:16px}
+svg.i48{width:48px;height:48px}
+.icon-btn{width:48px;height:48px;flex:none;border-radius:var(--shape-full);display:inline-flex;align-items:center;justify-content:center;
+  color:var(--color-on-surface-variant);background:none;border:0;padding:0}
+.icon-btn.on-surface{color:var(--color-on-surface)}
+
+/* Navigation bar */
+.navbar{height:80px;flex:none;background:var(--color-surface-container);display:flex;padding-top:12px}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;
+  font-size:var(--type-label-medium-size);line-height:var(--type-label-medium-line);font-weight:500;color:var(--color-on-surface-variant)}
+.nav-ind{width:64px;height:32px;border-radius:var(--shape-full);display:flex;align-items:center;justify-content:center}
+.nav-item.on{color:var(--color-on-surface);font-weight:600}
+.nav-item.on .nav-ind{background:var(--color-secondary-container);color:var(--color-on-secondary-container)}
+
+/* Chips */
+.chip-row{display:flex;gap:var(--space-sm);padding:0 var(--space-lg);overflow:hidden;white-space:nowrap}
+.chip{height:32px;flex:none;display:inline-flex;align-items:center;gap:var(--space-xs);padding:0 var(--space-md);
+  border:1px solid var(--color-outline);border-radius:var(--shape-small);background:transparent;
+  font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;color:var(--color-on-surface-variant);white-space:nowrap}
+.chip.on{background:var(--color-secondary-container);color:var(--color-on-secondary-container);border-color:transparent;padding-left:var(--space-sm)}
+.chip.trail{padding-right:var(--space-sm)}
+.chip svg{width:18px;height:18px;fill:currentColor}
+.chip.input{background:var(--color-surface-container-low)}
+/* chips have 32dp visual height; Flutter materialTapTargetSize padded => 48dp target */
+
+/* Cards & lists */
+.list{display:flex;flex-direction:column;gap:var(--space-md);padding:0 var(--space-lg) 88px}
+.card{background:var(--color-surface-container-low);border-radius:var(--shape-medium);padding:var(--space-lg);display:flex;flex-direction:column;gap:var(--space-xs)}
+.card.outlined{background:var(--color-surface);border:1px solid var(--color-outline-variant)}
+.row{display:flex;align-items:center;gap:var(--space-sm)}
+.row.top{align-items:flex-start}
+.grow{flex:1;min-width:0}
+.t-headline-s{font-size:var(--type-headline-small-size);line-height:var(--type-headline-small-line);font-weight:600}
+.t-title-l{font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500}
+.t-title-m{font-size:var(--type-title-medium-size);line-height:var(--type-title-medium-line);font-weight:600}
+.t-title-s{font-size:var(--type-title-small-size);line-height:var(--type-title-small-line);font-weight:500}
+.t-body-l{font-size:var(--type-body-large-size);line-height:var(--type-body-large-line)}
+.t-body-m{font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line)}
+.t-body-s{font-size:var(--type-body-small-size);line-height:var(--type-body-small-line)}
+.t-label-l{font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500}
+.t-label-m{font-size:var(--type-label-medium-size);line-height:var(--type-label-medium-line);font-weight:500}
+.var{color:var(--color-on-surface-variant)}
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.divider{height:1px;background:var(--color-outline-variant);flex:none}
+.section-h{display:flex;align-items:center;justify-content:space-between;padding:var(--space-xl) var(--space-lg) var(--space-sm)}
+
+/* Status badges: icon + text, never color alone */
+.badge{display:inline-flex;align-items:center;gap:var(--space-xxs);height:24px;padding:0 var(--space-sm) 0 6px;border-radius:var(--shape-small);
+  font-size:var(--type-label-medium-size);line-height:var(--type-label-medium-line);font-weight:500;white-space:nowrap;flex:none}
+.badge svg{width:16px;height:16px}
+.b-progress{background:var(--color-result-in-progress);color:var(--color-on-result-in-progress)}
+.b-passed{background:var(--color-result-passed);color:var(--color-on-result-passed)}
+.b-rejected{background:var(--color-result-rejected);color:var(--color-on-result-rejected)}
+.b-withdrawn{background:var(--color-result-withdrawn);color:var(--color-on-result-withdrawn)}
+.b-repeat{background:var(--color-tertiary-container);color:var(--color-on-tertiary-container)}
+.b-low{background:var(--color-result-rejected);color:var(--color-on-result-rejected)}
+.b-mid{background:var(--color-result-withdrawn);color:var(--color-on-result-withdrawn)}
+.b-high{background:var(--color-result-passed);color:var(--color-on-result-passed)}
+
+/* Buttons: 40dp visual, 48dp touch target */
+.btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);padding:0 var(--space-xl);
+  border-radius:var(--shape-full);border:0;font-family:inherit;font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;white-space:nowrap;flex:none}
+.btn svg{width:18px;height:18px;fill:currentColor}
+.btn.icon-lead{padding-left:var(--space-lg)}
+.btn-filled{background:var(--color-primary);color:var(--color-on-primary)}
+.btn-tonal{background:var(--color-secondary-container);color:var(--color-on-secondary-container)}
+.btn-outlined{background:transparent;border:1px solid var(--color-outline);color:var(--color-primary)}
+.btn-text{background:transparent;color:var(--color-primary);padding:0 var(--space-md)}
+.btn-text.danger{color:var(--color-error)}
+.btn.disabled{background:color-mix(in srgb,var(--color-on-surface) 12%,transparent);color:color-mix(in srgb,var(--color-on-surface) 38%,transparent);border-color:transparent}
+.btn-outlined.disabled{background:transparent;border:1px solid color-mix(in srgb,var(--color-on-surface) 12%,transparent)}
+.btn.block{width:100%}
+
+/* Extended FAB */
+.fab{position:absolute;right:var(--space-lg);bottom:96px;height:56px;display:flex;align-items:center;gap:var(--space-md);padding:0 20px 0 var(--space-lg);
+  border-radius:var(--shape-large);background:var(--color-primary-container);color:var(--color-on-primary-container);
+  font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;box-shadow:0 2px 6px rgba(0,0,0,.15),0 1px 2px rgba(0,0,0,.2)}
+.fab.no-nav{bottom:var(--space-lg)}
+
+/* Skeleton / progress */
+.skel{background:var(--color-surface-container-high);border-radius:var(--shape-extra-small)}
+.spinner{width:40px;height:40px;border-radius:50%;border:4px solid var(--color-surface-container-highest);border-top-color:var(--color-primary);flex:none}
+.spinner.sm{width:24px;height:24px;border-width:3px}
+.linear{height:4px;border-radius:var(--shape-full);background:var(--color-surface-container-highest);overflow:hidden}
+.linear > i{display:block;height:100%;background:var(--color-primary);border-radius:var(--shape-full)}
+
+/* Empty / error block */
+.state-block{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--space-sm);padding:var(--space-xxl) var(--space-xl)}
+.state-icon{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:var(--space-sm);
+  background:var(--color-surface-container-high);color:var(--color-on-surface-variant)}
+.state-icon.err{background:var(--color-error-container);color:var(--color-on-error-container)}
+.state-block .btn{margin-top:var(--space-md)}
+
+/* Overlays */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--color-surface-container-low);
+  border-radius:var(--shape-extra-large) var(--shape-extra-large) 0 0;padding-bottom:var(--space-lg)}
+.handle{width:32px;height:4px;border-radius:var(--shape-full);background:var(--color-on-surface-variant);opacity:.4;margin:var(--space-lg) auto var(--space-sm)}
+.sheet-title{padding:var(--space-sm) var(--space-xl) var(--space-sm);font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500}
+.sheet-desc{padding:0 var(--space-xl) var(--space-sm)}
+.dialog{position:absolute;left:var(--space-xl);right:var(--space-xl);top:50%;transform:translateY(-50%);z-index:6;
+  background:var(--color-surface-container-high);border-radius:var(--shape-extra-large);padding:var(--space-xl)}
+.dialog .d-title{font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500;margin-bottom:var(--space-md)}
+.dialog .d-actions{display:flex;justify-content:flex-end;gap:var(--space-sm);margin-top:var(--space-xl)}
+.snackbar{position:absolute;left:var(--space-lg);right:var(--space-lg);bottom:96px;z-index:4;min-height:48px;display:flex;align-items:center;gap:var(--space-sm);
+  padding:var(--space-md) var(--space-sm) var(--space-md) var(--space-lg);border-radius:var(--shape-extra-small);
+  background:var(--color-inverse-surface);color:var(--color-inverse-on-surface);font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line);
+  box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.snackbar.no-nav{bottom:var(--space-lg)}
+.snackbar .act{color:var(--color-inverse-primary);font-weight:500;padding:0 var(--space-md);height:40px;display:flex;align-items:center;flex:none}
+
+/* Radio / checkbox list rows (48dp+) */
+.opt{min-height:56px;display:flex;align-items:center;gap:var(--space-lg);padding:0 var(--space-xl);font-size:var(--type-body-large-size);line-height:var(--type-body-large-line)}
+.opt.dense{min-height:48px}
+.radio{width:20px;height:20px;border-radius:50%;border:2px solid var(--color-on-surface-variant);flex:none;position:relative}
+.radio.on{border-color:var(--color-primary)}
+.radio.on::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--color-primary)}
+.radio.dis{border-color:color-mix(in srgb,var(--color-on-surface) 38%,transparent)}
+.cbox{width:18px;height:18px;border-radius:2px;border:2px solid var(--color-on-surface-variant);flex:none;display:flex;align-items:center;justify-content:center}
+.cbox.on{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-on-primary)}
+.cbox.on svg{width:16px;height:16px;fill:currentColor}
+.tap48{width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex:none;margin:-12px}
+
+/* Text fields (outlined) */
+.tf{position:relative;border:1px solid var(--color-outline);border-radius:var(--shape-extra-small);min-height:56px;padding:var(--space-lg);
+  font-size:var(--type-body-large-size);line-height:var(--type-body-large-line);color:var(--color-on-surface)}
+.tf .lbl{position:absolute;top:-9px;left:var(--space-md);padding:0 var(--space-xs);background:var(--tf-bg,var(--color-surface));
+  font-size:var(--type-body-small-size);line-height:var(--type-body-small-line);color:var(--color-on-surface-variant)}
+.tf.focus{border:2px solid var(--color-primary);padding:15px}
+.tf.focus .lbl{color:var(--color-primary)}
+.tf.err{border:2px solid var(--color-error);padding:15px}
+.tf.err .lbl{color:var(--color-error)}
+.tf .ph{color:var(--color-on-surface-variant)}
+.helper{display:flex;justify-content:space-between;gap:var(--space-sm);padding:var(--space-xs) var(--space-lg) 0;
+  font-size:var(--type-body-small-size);line-height:var(--type-body-small-line);color:var(--color-on-surface-variant)}
+.helper.err{color:var(--color-error)}
+
+/* Segmented button */
+.seg{display:flex;height:40px;border:1px solid var(--color-outline);border-radius:var(--shape-full);overflow:hidden}
+.seg > div{flex:1;display:flex;align-items:center;justify-content:center;gap:var(--space-xs);border-left:1px solid var(--color-outline);
+  font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;color:var(--color-on-surface)}
+.seg > div:first-child{border-left:0}
+.seg > div.on{background:var(--color-secondary-container);color:var(--color-on-secondary-container)}
+.seg svg{width:18px;height:18px;fill:currentColor}
+
+/* Info notice (lock explanation etc.) */
+.notice{display:flex;gap:var(--space-sm);align-items:flex-start;padding:var(--space-md);border-radius:var(--shape-small);
+  background:var(--color-surface-container-highest);color:var(--color-on-surface-variant);
+  font-size:var(--type-body-small-size);line-height:var(--type-body-small-line)}
+.notice svg{width:18px;height:18px;fill:currentColor;margin-top:-1px}
+
+/* ===== Screen-specific (04) ===== */
+.filters{display:flex;flex-direction:column;gap:var(--space-sm);padding-bottom:var(--space-md)}
+.meta{display:flex;align-items:center;gap:var(--space-xs);flex-wrap:wrap}
+.meta .dot::before{content:"·";padding:0 2px}
+.dday{color:var(--color-on-surface);font-weight:600}
+.count-row{display:flex;align-items:center;justify-content:space-between;padding:0 var(--space-lg) var(--space-sm)}
+.footer-load{display:flex;align-items:center;justify-content:center;gap:var(--space-md);height:72px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM5.92 19H5v-.92l9.06-9.06.92.92L5.92 19zM20.71 5.63l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83a.996.996 0 0 0 0-1.41z"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></symbol>
+  <symbol id="i-error" viewBox="0 0 24 24"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM8 9h8v10H8V9zm7.5-5l-1-1h-5l-1 1H5v2h14V4h-3.5z"/></symbol>
+  <symbol id="i-work" viewBox="0 0 24 24"><path d="M14 6V4h-4v2h4zM4 8v11h16V8H4zm16-2c1.11 0 2 .89 2 2v11c0 1.11-.89 2-2 2H4c-1.11 0-2-.89-2-2l.01-11c0-1.11.88-2 1.99-2h4V4c0-1.11.89-2 2-2h4c1.11 0 2 .89 2 2v2h4z"/></symbol>
+  <symbol id="i-work-fill" viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M12.36 6l.4 2H18v6h-3.36l-.4-2H7V6h5.36M14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6L14 4z"/></symbol>
+  <symbol id="i-flag-fill" viewBox="0 0 24 24"><path d="M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
+  <symbol id="i-sched" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-passed" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.2l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-rejected" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 9l6 6M15 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-withdrawn" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 4h16v16H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 14h4.5a3.5 3.5 0 0 0 7 0H20" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-forum" viewBox="0 0 24 24"><path d="M3 4h12v9H7l-4 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M18 8h3v12l-4-3H9v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
+</svg>
+
+<h1 class="board-title">04 지원 내역 목록 (Application list)</h1>
+<p class="board-desc">Top-level destination 1 / 4. Result filter = single-select chips (API takes one <code>result</code>), stage filter = dropdown chip opening a sheet (one <code>stageType</code>), sort = dropdown chip. Infinite scroll by <code>page</code> / <code>hasNext</code>. All company names are fictional.</p>
+<input type="checkbox" id="show-targets"><label class="toggle" for="show-targets">터치 영역 표시 (48dp 대상 요소에 점선)</label>
+
+<div class="board">
+
+<!-- ========== 1. DEFAULT ========== -->
+<div class="state">
+  <div class="state-label">1. 기본 (전체, 최근 등록순)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">지원 내역</div></div>
+    <div class="filters">
+      <div class="chip-row" role="radiogroup" aria-label="결과 필터">
+        <span class="chip on" data-tap><svg><use href="#i-check"/></svg>전체</span>
+        <span class="chip" data-tap>진행 중</span>
+        <span class="chip" data-tap>합격</span>
+        <span class="chip" data-tap>불합격</span>
+        <span class="chip" data-tap>지원 철회</span>
+      </div>
+      <div class="chip-row">
+        <span class="chip trail" data-tap>단계: 전체<svg><use href="#i-drop"/></svg></span>
+        <span class="chip trail" data-tap><svg><use href="#i-sort"/></svg>최근 등록순<svg><use href="#i-drop"/></svg></span>
+      </div>
+    </div>
+    <div class="count-row"><span class="t-body-s var">총 34건</span></div>
+    <div class="content">
+      <div class="list">
+        <div class="card" data-tap>
+          <div class="row top"><div class="grow t-title-m ellipsis">새벽소프트</div><span class="badge b-progress"><svg><use href="#i-sched"/></svg>진행 중</span></div>
+          <div class="t-body-m var ellipsis">백엔드 개발자 (Java/Spring)</div>
+          <div class="t-body-m">실무 면접 · 2차 실무 면접</div>
+          <div class="meta t-body-s var"><span>원티드</span><span class="dot">지원 2026.12.02</span></div>
+        </div>
+        <div class="card" data-tap>
+          <div class="row top"><div class="grow t-title-m ellipsis">파랑물류테크</div><span class="badge b-progress"><svg><use href="#i-sched"/></svg>진행 중</span></div>
+          <div class="t-body-m var ellipsis">서버 개발자</div>
+          <div class="t-body-m">관심</div>
+          <div class="meta t-body-s var"><span class="dday">마감 D-3</span><span class="dot">사람인</span></div>
+        </div>
+        <div class="card" data-tap>
+          <div class="row top"><div class="grow t-title-m ellipsis">다솜커머스</div><span class="badge b-rejected"><svg><use href="#i-rejected"/></svg>불합격</span></div>
+          <div class="t-body-m var ellipsis">백엔드 엔지니어 (결제)</div>
+          <div class="t-body-m">임원 면접</div>
+          <div class="meta t-body-s var"><span>잡코리아</span><span class="dot">지원 2026.11.18</span></div>
+        </div>
+        <div class="card" data-tap>
+          <div class="row top"><div class="grow t-title-m ellipsis">온결모빌리티</div><span class="badge b-passed"><svg><use href="#i-passed"/></svg>합격</span></div>
+          <div class="t-body-m var ellipsis">플랫폼 서버 개발자</div>
+          <div class="t-body-m">처우 협의(오퍼)</div>
+          <div class="meta t-body-s var"><span>헤드헌터</span><span class="dot">지원 2026.11.03</span></div>
+        </div>
+        <div class="card" data-tap>
+          <div class="row top"><div class="grow t-title-m ellipsis">모래시계랩스</div><span class="badge b-withdrawn"><svg><use href="#i-withdrawn"/></svg>지원 철회</span></div>
+          <div class="t-body-m var ellipsis">Java 개발자</div>
+          <div class="t-body-m">필기·코딩 테스트</div>
+          <div class="meta t-body-s var"><span>회사 홈페이지</span><span class="dot">지원 2026.10.27</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="fab" data-tap><svg class="i"><use href="#i-add"/></svg>지원 추가</div>
+    <nav class="navbar">
+      <div class="nav-item on" data-tap><div class="nav-ind"><svg class="i"><use href="#i-work-fill"/></svg></div>지원 내역</div>
+      <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div>
+      <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">Card tap → 05 상세. Stage line = StageType label, plus " · {stageName}" when stageName is not blank. Meta: deadline D-day only while 진행 중 and deadline ≥ today; otherwise "지원 yyyy.MM.dd" from appliedAt; hidden when both null.</div>
+</div>
+
+<!-- ========== 2. STAGE FILTER SHEET ========== -->
+<div class="state">
+  <div class="state-label">2. 단계 필터 시트 (단계: 전체 탭)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">지원 내역</div></div>
+    <div class="filters">
+      <div class="chip-row"><span class="chip on"><svg><use href="#i-check"/></svg>전체</span><span class="chip">진행 중</span><span class="chip">합격</span><span class="chip">불합격</span></div>
+    </div>
+    <div class="scrim"></div>
+    <div class="sheet" role="dialog" aria-label="단계로 필터">
+      <div class="handle"></div>
+      <div class="sheet-title">단계로 필터</div>
+      <div class="opt dense" data-tap><span class="radio on"></span>전체 단계</div>
+      <div class="opt dense" data-tap><span class="radio"></span>관심</div>
+      <div class="opt dense" data-tap><span class="radio"></span>지원 완료</div>
+      <div class="opt dense" data-tap><span class="radio"></span>서류 전형</div>
+      <div class="opt dense" data-tap><span class="radio"></span>필기·코딩 테스트</div>
+      <div class="opt dense" data-tap><span class="radio"></span>과제</div>
+      <div class="opt dense" data-tap><span class="radio"></span>실무 면접</div>
+      <div class="opt dense" data-tap><span class="radio"></span>임원 면접</div>
+      <div class="opt dense" data-tap><span class="radio"></span>인턴십</div>
+      <div class="opt dense" data-tap><span class="radio"></span>처우 협의(오퍼)</div>
+      <div class="opt dense" data-tap><span class="radio"></span>기타</div>
+    </div>
+  </div>
+  <div class="state-note">Selecting a row applies immediately, closes the sheet and reloads from page 0. Sort chip opens the same sheet pattern with 4 options: 최근 등록순 (createdAt,desc) · 최근 수정순 (updatedAt,desc) · 마감 임박순 (deadline,asc) · 회사명순 (companyName,asc).</div>
+</div>
+
+<!-- ========== 3. FILTERED + LOADING MORE ========== -->
+<div class="state">
+  <div class="state-label">3. 필터 적용 + 다음 페이지 로딩</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar scrolled"><div class="title">지원 내역</div></div>
+    <div class="filters" style="background:var(--color-surface-container);padding-top:0">
+      <div class="chip-row">
+        <span class="chip">전체</span>
+        <span class="chip on" data-tap><svg><use href="#i-check"/></svg>진행 중</span>
+        <span class="chip">합격</span><span class="chip">불합격</span>
+      </div>
+      <div class="chip-row">
+        <span class="chip on trail" data-tap>단계: 실무 면접<svg><use href="#i-drop"/></svg></span>
+        <span class="chip trail"><svg><use href="#i-sort"/></svg>마감 임박순<svg><use href="#i-drop"/></svg></span>
+      </div>
+    </div>
+    <div class="count-row" style="padding-top:var(--space-sm)"><span class="t-body-s var">총 23건</span><span class="btn btn-text" data-tap>필터 초기화</span></div>
+    <div class="content">
+      <div class="list" style="padding-bottom:0">
+        <div class="card"><div class="row top"><div class="grow t-title-m ellipsis">솔빛게임즈</div><span class="badge b-progress"><svg><use href="#i-sched"/></svg>진행 중</span></div>
+          <div class="t-body-m var ellipsis">게임 서버 개발자</div><div class="t-body-m">실무 면접 · 2차 기술 면접</div>
+          <div class="meta t-body-s var"><span>원티드</span><span class="dot">지원 2026.11.28</span></div></div>
+        <div class="card"><div class="row top"><div class="grow t-title-m ellipsis">이음헬스케어</div><span class="badge b-progress"><svg><use href="#i-sched"/></svg>진행 중</span></div>
+          <div class="t-body-m var ellipsis">백엔드 개발자 (의료 데이터)</div><div class="t-body-m">실무 면접</div>
+          <div class="meta t-body-s var"><span>자소설닷컴</span><span class="dot">지원 2026.11.25</span></div></div>
+        <div class="card"><div class="row top"><div class="grow t-title-m ellipsis">새벽소프트</div><span class="badge b-progress"><svg><use href="#i-sched"/></svg>진행 중</span></div>
+          <div class="t-body-m var ellipsis">백엔드 개발자 (Java/Spring)</div><div class="t-body-m">실무 면접 · 2차 실무 면접</div>
+          <div class="meta t-body-s var"><span>원티드</span><span class="dot">지원 2026.12.02</span></div></div>
+        <div class="footer-load" role="status" aria-label="더 불러오는 중"><span class="spinner sm"></span><span class="t-body-m var">더 불러오는 중…</span></div>
+      </div>
+    </div>
+    <div class="fab" data-tap><svg class="i"><use href="#i-add"/></svg>지원 추가</div>
+    <nav class="navbar">
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-work-fill"/></svg></div>지원 내역</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">Filter row stays pinned under the app bar (app bar + filters tint to surfaceContainer when scrolled). Footer loader appears when the list end is within ~3 items and <code>hasNext</code> is true. "필터 초기화" (TextButton) shows only when any filter ≠ default.</div>
+</div>
+
+<!-- ========== 4. EMPTY (FILTERED) ========== -->
+<div class="state">
+  <div class="state-label">4. 빈 상태: 필터 결과 없음</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">지원 내역</div></div>
+    <div class="filters">
+      <div class="chip-row"><span class="chip">전체</span><span class="chip">진행 중</span><span class="chip on"><svg><use href="#i-check"/></svg>합격</span><span class="chip">불합격</span></div>
+      <div class="chip-row"><span class="chip on trail">단계: 임원 면접<svg><use href="#i-drop"/></svg></span><span class="chip trail"><svg><use href="#i-sort"/></svg>최근 등록순<svg><use href="#i-drop"/></svg></span></div>
+    </div>
+    <div class="content">
+      <div class="state-block">
+        <div class="state-icon"><svg class="i i48"><use href="#i-inbox"/></svg></div>
+        <div class="t-title-m">조건에 맞는 지원 내역이 없어요</div>
+        <div class="t-body-m var">‘합격’ · ‘임원 면접’ 조건으로 찾은 결과가 없습니다.<br>다른 조건을 선택해 보세요.</div>
+        <span class="btn btn-outlined" data-tap>필터 초기화</span>
+      </div>
+    </div>
+    <div class="fab" data-tap><svg class="i"><use href="#i-add"/></svg>지원 추가</div>
+    <nav class="navbar">
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-work-fill"/></svg></div>지원 내역</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">totalElements = 0 with at least one filter set.</div>
+</div>
+
+<!-- ========== 5. EMPTY (FIRST RUN) ========== -->
+<div class="state">
+  <div class="state-label">5. 빈 상태: 첫 사용</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">지원 내역</div></div>
+    <div class="content">
+      <div class="state-block" style="padding-top:120px">
+        <div class="state-icon"><svg class="i i48"><use href="#i-work"/></svg></div>
+        <div class="t-title-m">아직 지원 내역이 없어요</div>
+        <div class="t-body-m var">지원한 회사를 추가하면 면접과 질문을<br>회사별로 기록할 수 있어요.</div>
+      </div>
+    </div>
+    <div class="fab" data-tap><svg class="i"><use href="#i-add"/></svg>지원 추가</div>
+    <nav class="navbar">
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-work-fill"/></svg></div>지원 내역</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">totalElements = 0 with no filter. Filter rows are hidden (nothing to filter). The FAB is the single action, so no extra button in the body.</div>
+</div>
+
+<!-- ========== 6. LOADING ========== -->
+<div class="state">
+  <div class="state-label">6. 로딩 (첫 페이지)</div>
+  <div class="frame" aria-busy="true">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">지원 내역</div></div>
+    <div class="filters">
+      <div class="chip-row"><span class="chip on"><svg><use href="#i-check"/></svg>전체</span><span class="chip">진행 중</span><span class="chip">합격</span><span class="chip">불합격</span><span class="chip">지원 철회</span></div>
+      <div class="chip-row"><span class="chip trail">단계: 전체<svg><use href="#i-drop"/></svg></span><span class="chip trail"><svg><use href="#i-sort"/></svg>최근 등록순<svg><use href="#i-drop"/></svg></span></div>
+    </div>
+    <div class="count-row"><span class="skel" style="width:48px;height:12px"></span></div>
+    <div class="content">
+      <div class="list">
+        <div class="card"><div class="row"><span class="skel grow" style="height:18px;max-width:140px"></span><span style="flex:1"></span><span class="skel" style="width:64px;height:24px;border-radius:8px"></span></div><span class="skel" style="width:180px;height:14px;margin-top:6px"></span><span class="skel" style="width:120px;height:14px;margin-top:6px"></span><span class="skel" style="width:150px;height:12px;margin-top:6px"></span></div>
+        <div class="card"><div class="row"><span class="skel grow" style="height:18px;max-width:110px"></span><span style="flex:1"></span><span class="skel" style="width:64px;height:24px;border-radius:8px"></span></div><span class="skel" style="width:150px;height:14px;margin-top:6px"></span><span class="skel" style="width:90px;height:14px;margin-top:6px"></span><span class="skel" style="width:130px;height:12px;margin-top:6px"></span></div>
+        <div class="card"><div class="row"><span class="skel grow" style="height:18px;max-width:160px"></span><span style="flex:1"></span><span class="skel" style="width:64px;height:24px;border-radius:8px"></span></div><span class="skel" style="width:200px;height:14px;margin-top:6px"></span><span class="skel" style="width:110px;height:14px;margin-top:6px"></span><span class="skel" style="width:140px;height:12px;margin-top:6px"></span></div>
+        <div class="card"><div class="row"><span class="skel grow" style="height:18px;max-width:120px"></span><span style="flex:1"></span><span class="skel" style="width:64px;height:24px;border-radius:8px"></span></div><span class="skel" style="width:170px;height:14px;margin-top:6px"></span><span class="skel" style="width:100px;height:14px;margin-top:6px"></span><span class="skel" style="width:120px;height:12px;margin-top:6px"></span></div>
+      </div>
+    </div>
+    <nav class="navbar">
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-work-fill"/></svg></div>지원 내역</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">4 skeleton cards (static, no shimmer required). Filter chips stay interactive; changing a filter cancels the in-flight request. FAB hidden while loading first page. Screen reader: "지원 내역을 불러오는 중".</div>
+</div>
+
+<!-- ========== 7. ERROR ========== -->
+<div class="state">
+  <div class="state-label">7. 오류 (첫 페이지 실패)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">지원 내역</div></div>
+    <div class="filters">
+      <div class="chip-row"><span class="chip on"><svg><use href="#i-check"/></svg>전체</span><span class="chip">진행 중</span><span class="chip">합격</span><span class="chip">불합격</span><span class="chip">지원 철회</span></div>
+      <div class="chip-row"><span class="chip trail">단계: 전체<svg><use href="#i-drop"/></svg></span><span class="chip trail"><svg><use href="#i-sort"/></svg>최근 등록순<svg><use href="#i-drop"/></svg></span></div>
+    </div>
+    <div class="content">
+      <div class="state-block" style="padding-top:64px">
+        <div class="state-icon err"><svg class="i i48"><use href="#i-error"/></svg></div>
+        <div class="t-title-m">지원 내역을 불러오지 못했어요</div>
+        <div class="t-body-m var">인터넷 연결을 확인한 뒤 다시 시도해 주세요.</div>
+        <span class="btn btn-filled icon-lead" data-tap><svg><use href="#i-refresh"/></svg>다시 시도</span>
+      </div>
+    </div>
+    <nav class="navbar">
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-work-fill"/></svg></div>지원 내역</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">Network/5xx. If the server returns 400 for a query param (should not happen from the UI), show the same screen with copy "필터 조건이 올바르지 않아요" and the button "필터 초기화". FAB hidden in error state; "다시 시도" is the single primary action.</div>
+</div>
+
+<!-- ========== 8. NEXT PAGE ERROR (component) ========== -->
+<div class="state">
+  <div class="state-label">8. 다음 페이지 실패 (목록 하단 컴포넌트)</div>
+  <div class="frame short" style="padding:var(--space-lg) 0">
+    <div class="list" style="padding-bottom:0">
+      <div class="card"><div class="row top"><div class="grow t-title-m ellipsis">이음헬스케어</div><span class="badge b-progress"><svg><use href="#i-sched"/></svg>진행 중</span></div>
+        <div class="t-body-m var ellipsis">백엔드 개발자 (의료 데이터)</div><div class="t-body-m">실무 면접</div>
+        <div class="meta t-body-s var"><span>자소설닷컴</span><span class="dot">지원 2026.11.25</span></div></div>
+      <div class="footer-load" style="flex-direction:column;gap:var(--space-xs);height:auto;padding:var(--space-md) 0">
+        <span class="t-body-m var">더 불러오지 못했어요</span>
+        <span class="btn btn-text icon-lead" data-tap><svg><use href="#i-refresh"/></svg>다시 시도</span>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">Already-loaded items stay visible. Retry requests the same page number.</div>
+</div>
+
+<!-- ========== 9. DARK ========== -->
+<div class="state">
+  <div class="state-label">9. 다크 테마 (기본)</div>
+  <div class="frame dark">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">지원 내역</div></div>
+    <div class="filters">
+      <div class="chip-row"><span class="chip on"><svg><use href="#i-check"/></svg>전체</span><span class="chip">진행 중</span><span class="chip">합격</span><span class="chip">불합격</span><span class="chip">지원 철회</span></div>
+      <div class="chip-row"><span class="chip trail">단계: 전체<svg><use href="#i-drop"/></svg></span><span class="chip trail"><svg><use href="#i-sort"/></svg>최근 등록순<svg><use href="#i-drop"/></svg></span></div>
+    </div>
+    <div class="count-row"><span class="t-body-s var">총 34건</span></div>
+    <div class="content">
+      <div class="list">
+        <div class="card"><div class="row top"><div class="grow t-title-m ellipsis">새벽소프트</div><span class="badge b-progress"><svg><use href="#i-sched"/></svg>진행 중</span></div>
+          <div class="t-body-m var ellipsis">백엔드 개발자 (Java/Spring)</div><div class="t-body-m">실무 면접 · 2차 실무 면접</div>
+          <div class="meta t-body-s var"><span>원티드</span><span class="dot">지원 2026.12.02</span></div></div>
+        <div class="card"><div class="row top"><div class="grow t-title-m ellipsis">파랑물류테크</div><span class="badge b-progress"><svg><use href="#i-sched"/></svg>진행 중</span></div>
+          <div class="t-body-m var ellipsis">서버 개발자</div><div class="t-body-m">관심</div>
+          <div class="meta t-body-s var"><span class="dday">마감 D-3</span><span class="dot">사람인</span></div></div>
+        <div class="card"><div class="row top"><div class="grow t-title-m ellipsis">다솜커머스</div><span class="badge b-rejected"><svg><use href="#i-rejected"/></svg>불합격</span></div>
+          <div class="t-body-m var ellipsis">백엔드 엔지니어 (결제)</div><div class="t-body-m">임원 면접</div>
+          <div class="meta t-body-s var"><span>잡코리아</span><span class="dot">지원 2026.11.18</span></div></div>
+        <div class="card"><div class="row top"><div class="grow t-title-m ellipsis">온결모빌리티</div><span class="badge b-passed"><svg><use href="#i-passed"/></svg>합격</span></div>
+          <div class="t-body-m var ellipsis">플랫폼 서버 개발자</div><div class="t-body-m">처우 협의(오퍼)</div>
+          <div class="meta t-body-s var"><span>헤드헌터</span><span class="dot">지원 2026.11.03</span></div></div>
+        <div class="card"><div class="row top"><div class="grow t-title-m ellipsis">모래시계랩스</div><span class="badge b-withdrawn"><svg><use href="#i-withdrawn"/></svg>지원 철회</span></div>
+          <div class="t-body-m var ellipsis">Java 개발자</div><div class="t-body-m">필기·코딩 테스트</div>
+          <div class="meta t-body-s var"><span>회사 홈페이지</span><span class="dot">지원 2026.10.27</span></div></div>
+      </div>
+    </div>
+    <div class="fab"><svg class="i"><use href="#i-add"/></svg>지원 추가</div>
+    <nav class="navbar">
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-work-fill"/></svg></div>지원 내역</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">Same layout; all colors from the dark table in tokens.md.</div>
+</div>
+
+<!-- ========== 10. FONT SCALE 150% ========== -->
+<div class="state">
+  <div class="state-label">10. 글꼴 크기 150% (레이아웃 검증)</div>
+  <div class="frame fs150">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar" style="height:auto;min-height:64px"><div class="title">지원 내역</div></div>
+    <div class="filters">
+      <div class="chip-row"><span class="chip on" style="height:auto;min-height:32px"><svg><use href="#i-check"/></svg>전체</span><span class="chip" style="height:auto;min-height:32px">진행 중</span><span class="chip" style="height:auto;min-height:32px">합격</span></div>
+      <div class="chip-row"><span class="chip trail" style="height:auto;min-height:32px">단계: 전체<svg><use href="#i-drop"/></svg></span><span class="chip trail" style="height:auto;min-height:32px"><svg><use href="#i-sort"/></svg>최근 등록순<svg><use href="#i-drop"/></svg></span></div>
+    </div>
+    <div class="content">
+      <div class="list">
+        <div class="card">
+          <div class="row top" style="flex-wrap:wrap"><div class="grow t-title-m" style="min-width:150px">새벽소프트</div><span class="badge b-progress" style="height:auto;min-height:24px"><svg><use href="#i-sched"/></svg>진행 중</span></div>
+          <div class="t-body-m var clamp2">백엔드 개발자 (Java/Spring)</div>
+          <div class="t-body-m">실무 면접 · 2차 실무 면접</div>
+          <div class="meta t-body-s var"><span>원티드</span><span class="dot">지원 2026.12.02</span></div>
+        </div>
+        <div class="card">
+          <div class="row top" style="flex-wrap:wrap"><div class="grow t-title-m" style="min-width:150px">파랑물류테크</div><span class="badge b-progress" style="height:auto;min-height:24px"><svg><use href="#i-sched"/></svg>진행 중</span></div>
+          <div class="t-body-m var clamp2">서버 개발자</div>
+        </div>
+      </div>
+    </div>
+    <div class="fab" style="height:auto;min-height:56px;bottom:auto;top:640px"><svg class="i"><use href="#i-add"/></svg>지원 추가</div>
+    <nav class="navbar" style="height:auto;min-height:80px;padding-bottom:8px">
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-work-fill"/></svg></div>지원 내역</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">At large scale: chip rows scroll horizontally (never wrap to 3+ lines), badge wraps below company name, position clamps to 2 lines, no fixed heights on text containers. Nav labels may truncate with ellipsis but keep icons.</div>
+</div>
+
+</div>
+</body>
+</html>

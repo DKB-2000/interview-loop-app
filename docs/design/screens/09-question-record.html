@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>09 질문 기록 (상세 · 추가/수정) · interview-loop</title>
+<style>
+/* ===== Tokens (docs/design/tokens.md v1) — identical block in every screen file ===== */
+:root{
+  --color-primary:#415F91;--color-on-primary:#FFFFFF;--color-primary-container:#D6E3FF;--color-on-primary-container:#284777;
+  --color-secondary:#565F71;--color-on-secondary:#FFFFFF;--color-secondary-container:#DAE2F9;--color-on-secondary-container:#3E4759;
+  --color-tertiary:#705575;--color-on-tertiary:#FFFFFF;--color-tertiary-container:#FAD8FD;--color-on-tertiary-container:#573E5C;
+  --color-error:#BA1A1A;--color-on-error:#FFFFFF;--color-error-container:#FFDAD6;--color-on-error-container:#93000A;
+  --color-surface:#F9F9FF;--color-on-surface:#191C20;--color-on-surface-variant:#44474E;
+  --color-surface-container-lowest:#FFFFFF;--color-surface-container-low:#F3F3FA;--color-surface-container:#EDEDF4;--color-surface-container-high:#E7E8EE;--color-surface-container-highest:#E2E2E9;
+  --color-outline:#74777F;--color-outline-variant:#C4C6D0;
+  --color-inverse-surface:#2E3036;--color-inverse-on-surface:#F0F0F7;--color-inverse-primary:#AAC7FF;
+  --color-result-in-progress:#D6E3FF;--color-on-result-in-progress:#284777;
+  --color-result-passed:#CDEDA3;--color-on-result-passed:#354E16;
+  --color-result-rejected:#FFDAD6;--color-on-result-rejected:#93000A;
+  --color-result-withdrawn:#E2E2E9;--color-on-result-withdrawn:#44474E;
+  --color-success:#4C662B;
+  --font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --type-headline-small-size:24px;--type-headline-small-line:32px;
+  --type-title-large-size:22px;--type-title-large-line:28px;
+  --type-title-medium-size:16px;--type-title-medium-line:24px;
+  --type-title-small-size:14px;--type-title-small-line:20px;
+  --type-body-large-size:16px;--type-body-large-line:24px;
+  --type-body-medium-size:14px;--type-body-medium-line:20px;
+  --type-body-small-size:12px;--type-body-small-line:16px;
+  --type-label-large-size:14px;--type-label-large-line:20px;
+  --type-label-medium-size:12px;--type-label-medium-line:16px;
+  --space-xxs:2px;--space-xs:4px;--space-sm:8px;--space-md:12px;--space-lg:16px;--space-xl:24px;--space-xxl:32px;
+  --shape-extra-small:4px;--shape-small:8px;--shape-medium:12px;--shape-large:16px;--shape-extra-large:28px;--shape-full:9999px;
+}
+.dark{
+  --color-primary:#AAC7FF;--color-on-primary:#0A305F;--color-primary-container:#284777;--color-on-primary-container:#D6E3FF;
+  --color-secondary:#BEC6DC;--color-on-secondary:#283141;--color-secondary-container:#3E4759;--color-on-secondary-container:#DAE2F9;
+  --color-tertiary:#DDBCE0;--color-on-tertiary:#3F2844;--color-tertiary-container:#573E5C;--color-on-tertiary-container:#FAD8FD;
+  --color-error:#FFB4AB;--color-on-error:#690005;--color-error-container:#93000A;--color-on-error-container:#FFDAD6;
+  --color-surface:#111318;--color-on-surface:#E2E2E9;--color-on-surface-variant:#C4C6D0;
+  --color-surface-container-lowest:#0C0E13;--color-surface-container-low:#191C20;--color-surface-container:#1D2024;--color-surface-container-high:#282A2F;--color-surface-container-highest:#33353A;
+  --color-outline:#8E9099;--color-outline-variant:#44474E;
+  --color-inverse-surface:#E2E2E9;--color-inverse-on-surface:#2E3036;--color-inverse-primary:#415F91;
+  --color-result-in-progress:#284777;--color-on-result-in-progress:#D6E3FF;
+  --color-result-passed:#354E16;--color-on-result-passed:#CDEDA3;
+  --color-result-rejected:#93000A;--color-on-result-rejected:#FFDAD6;
+  --color-result-withdrawn:#33353A;--color-on-result-withdrawn:#C4C6D0;
+  --color-success:#B1D18A;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#D5D6DB;font-family:var(--font-family);color:#1b1b1f}
+h1.board-title{font:600 20px/28px var(--font-family);margin:0 0 4px}
+p.board-desc{font:400 13px/20px var(--font-family);margin:0 0 16px;max-width:1100px}
+.toggle{font:500 13px var(--font-family);display:inline-flex;gap:6px;align-items:center;margin-bottom:20px}
+#show-targets:checked ~ .board [data-tap]{outline:2px dashed #D0006F;outline-offset:-2px}
+.board{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.state{width:360px;display:flex;flex-direction:column;gap:8px}
+.state-label{font:600 14px/20px var(--font-family)}
+.state-note{font:400 12px/18px var(--font-family);color:#333}
+.frame{width:360px;height:800px;position:relative;overflow:hidden;border-radius:20px;box-shadow:0 0 0 1px #9a9aa2;background:var(--color-surface);color:var(--color-on-surface);display:flex;flex-direction:column;font-family:var(--font-family)}
+.statusbar{height:24px;flex:none;padding:0 var(--space-lg);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;color:var(--color-on-surface-variant)}
+.appbar{height:64px;flex:none;display:flex;align-items:center;padding:0 var(--space-xs)}
+.appbar .title{flex:1;min-width:0;font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500;padding:0 var(--space-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .icon-btn + .title{padding-left:var(--space-xs)}
+.content{flex:1;min-height:0;overflow:hidden;position:relative}
+.pad{padding:0 var(--space-lg)}
+svg.i{width:24px;height:24px;fill:currentColor;flex:none}
+svg.i48{width:48px;height:48px}
+.icon-btn{width:48px;height:48px;flex:none;border-radius:var(--shape-full);display:inline-flex;align-items:center;justify-content:center;color:var(--color-on-surface-variant);background:none;border:0;padding:0}
+.icon-btn.on-surface{color:var(--color-on-surface)}
+.chip{height:32px;flex:none;display:inline-flex;align-items:center;gap:var(--space-xs);padding:0 var(--space-md);border:1px solid var(--color-outline);border-radius:var(--shape-small);background:transparent;font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;color:var(--color-on-surface-variant);white-space:nowrap}
+.chip.trail{padding-right:var(--space-xs)}
+.chip svg{width:18px;height:18px;fill:currentColor}
+.chip.static{border-color:var(--color-outline-variant)}
+.card{background:var(--color-surface-container-low);border-radius:var(--shape-medium);padding:var(--space-lg);display:flex;flex-direction:column;gap:var(--space-xs)}
+.row{display:flex;align-items:center;gap:var(--space-sm)}
+.row.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.t-title-l{font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500}
+.t-title-m{font-size:var(--type-title-medium-size);line-height:var(--type-title-medium-line);font-weight:600}
+.t-title-s{font-size:var(--type-title-small-size);line-height:var(--type-title-small-line);font-weight:500}
+.t-body-l{font-size:var(--type-body-large-size);line-height:var(--type-body-large-line)}
+.t-body-m{font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line)}
+.t-body-s{font-size:var(--type-body-small-size);line-height:var(--type-body-small-line)}
+.t-label-l{font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500}
+.var{color:var(--color-on-surface-variant)}
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.divider{height:1px;background:var(--color-outline-variant);flex:none}
+.badge{display:inline-flex;align-items:center;gap:var(--space-xxs);height:24px;padding:0 var(--space-sm);border-radius:var(--shape-small);font-size:var(--type-label-medium-size);line-height:var(--type-label-medium-line);font-weight:500;white-space:nowrap;flex:none}
+.badge svg{width:16px;height:16px;fill:currentColor}
+.b-repeat{background:var(--color-tertiary-container);color:var(--color-on-tertiary-container)}
+.b-low{background:var(--color-result-rejected);color:var(--color-on-result-rejected)}
+.b-mid{background:var(--color-result-withdrawn);color:var(--color-on-result-withdrawn)}
+.b-high{background:var(--color-result-passed);color:var(--color-on-result-passed)}
+.btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);padding:0 var(--space-xl);border-radius:var(--shape-full);border:0;font-family:inherit;font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;white-space:nowrap;flex:none}
+.btn svg{width:18px;height:18px;fill:currentColor}
+.btn.icon-lead{padding-left:var(--space-lg)}
+.btn.icon-trail{padding-right:var(--space-lg)}
+.btn-filled{background:var(--color-primary);color:var(--color-on-primary)}
+.btn-outlined{background:transparent;border:1px solid var(--color-outline);color:var(--color-primary)}
+.btn-text{background:transparent;color:var(--color-primary);padding:0 var(--space-md)}
+.btn-text.danger{color:var(--color-error)}
+.btn.disabled{background:color-mix(in srgb,var(--color-on-surface) 12%,transparent);color:color-mix(in srgb,var(--color-on-surface) 38%,transparent);border-color:transparent}
+.btn-text.disabled,.btn-outlined.disabled{background:transparent}
+.btn-outlined.disabled{border:1px solid color-mix(in srgb,var(--color-on-surface) 12%,transparent)}
+.skel{background:var(--color-surface-container-high);border-radius:var(--shape-extra-small);display:block}
+.state-block{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--space-sm);padding:var(--space-xxl) var(--space-xl)}
+.state-icon{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:var(--space-sm);background:var(--color-surface-container-high);color:var(--color-on-surface-variant)}
+.state-icon.err{background:var(--color-error-container);color:var(--color-on-error-container)}
+.state-block .btn{margin-top:var(--space-md)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:5}
+.dialog{position:absolute;left:var(--space-xl);right:var(--space-xl);top:50%;transform:translateY(-50%);z-index:6;background:var(--color-surface-container-high);border-radius:var(--shape-extra-large);padding:var(--space-xl)}
+.dialog .d-title{font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500;margin-bottom:var(--space-md)}
+.dialog .d-actions{display:flex;justify-content:flex-end;gap:var(--space-sm);margin-top:var(--space-xl)}
+.snackbar{position:absolute;left:var(--space-lg);right:var(--space-lg);bottom:88px;z-index:4;min-height:48px;display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-md) var(--space-sm) var(--space-md) var(--space-lg);border-radius:var(--shape-extra-small);background:var(--color-inverse-surface);color:var(--color-inverse-on-surface);font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line)}
+.tf{position:relative;border:1px solid var(--color-outline);border-radius:var(--shape-extra-small);min-height:56px;padding:var(--space-lg);font-size:var(--type-body-large-size);line-height:var(--type-body-large-line);color:var(--color-on-surface)}
+.tf .lbl{position:absolute;top:-9px;left:var(--space-md);padding:0 var(--space-xs);background:var(--tf-bg,var(--color-surface));font-size:var(--type-body-small-size);line-height:var(--type-body-small-line);color:var(--color-on-surface-variant)}
+.tf.focus{border:2px solid var(--color-primary);padding:15px}
+.tf.focus .lbl{color:var(--color-primary)}
+.tf.err{border:2px solid var(--color-error);padding:15px}
+.tf.err .lbl{color:var(--color-error)}
+.tf .ph{color:var(--color-on-surface-variant)}
+.tf.chips{display:flex;flex-wrap:wrap;gap:var(--space-sm);padding:var(--space-md)}
+.helper{display:flex;justify-content:space-between;gap:var(--space-sm);padding:var(--space-xs) var(--space-lg) 0;font-size:var(--type-body-small-size);line-height:var(--type-body-small-line);color:var(--color-on-surface-variant)}
+.helper.err{color:var(--color-error)}
+.notice{display:flex;gap:var(--space-sm);align-items:flex-start;padding:var(--space-md);border-radius:var(--shape-small);background:var(--color-surface-container-highest);color:var(--color-on-surface-variant);font-size:var(--type-body-small-size);line-height:var(--type-body-small-line)}
+.notice svg{width:18px;height:18px;fill:currentColor;margin-top:-1px;flex:none}
+.seg{display:flex;height:40px;border:1px solid var(--color-outline);border-radius:var(--shape-full);overflow:hidden}
+.seg > div{flex:1;display:flex;align-items:center;justify-content:center;gap:var(--space-xs);border-left:1px solid var(--color-outline);font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;color:var(--color-on-surface)}
+.seg > div:first-child{border-left:0}
+.seg > div.on{background:var(--color-secondary-container);color:var(--color-on-secondary-container)}
+.seg svg{width:18px;height:18px;fill:currentColor}
+.seg.err{border-color:var(--color-error)}
+.seg.err > div{border-left-color:var(--color-error)}
+.seg.err > div:first-child{border-left:0}
+
+/* ===== Screen-specific (09) ===== */
+.ctx{display:flex;align-items:center;gap:var(--space-xs);padding:0 var(--space-lg) var(--space-md)}
+.block{padding:var(--space-lg) var(--space-lg) 0;display:flex;flex-direction:column;gap:var(--space-sm)}
+.answer{white-space:pre-line}
+.pager{height:72px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 var(--space-sm);border-top:1px solid var(--color-outline-variant);background:var(--color-surface)}
+.repeat-card{display:flex;align-items:center;gap:var(--space-md);padding:var(--space-md) var(--space-sm) var(--space-md) var(--space-lg);border-radius:var(--shape-medium);background:var(--color-tertiary-container);color:var(--color-on-tertiary-container)}
+.input-chip{height:32px;display:inline-flex;align-items:center;gap:var(--space-xs);padding:0 var(--space-xs) 0 var(--space-md);border-radius:var(--shape-small);background:var(--color-secondary-container);color:var(--color-on-secondary-container);font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500}
+.input-chip .x{width:32px;height:32px;display:flex;align-items:center;justify-content:center;margin-right:-4px}
+.input-chip svg{width:18px;height:18px;fill:currentColor}
+.form{display:flex;flex-direction:column;gap:var(--space-xl);padding:var(--space-sm) var(--space-lg) var(--space-xl)}
+.field-label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--space-sm)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM5.92 19H5v-.92l9.06-9.06.92.92L5.92 19zM20.71 5.63l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83a.996.996 0 0 0 0-1.41z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></symbol>
+  <symbol id="i-error" viewBox="0 0 24 24"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M12.36 6l.4 2H18v6h-3.36l-.4-2H7V6h5.36M14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6L14 4z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
+</svg>
+
+<h1 class="board-title">09 질문 기록 (Question detail + create/edit, covers inventory 09/10)</h1>
+<p class="board-desc">Pushed from 07 면접 상세 (question list), 11/12 반복 질문, or 13 약점 노트. View mode shows one question of an interview with prev/next. Edit/create is a full-screen dialog in the same route. Question API is not built: every field here is listed under API gaps in the handoff.</p>
+<input type="checkbox" id="show-targets"><label class="toggle" for="show-targets">터치 영역 표시 (48dp 대상 요소에 점선)</label>
+
+<div class="board">
+
+<!-- ========== 1. VIEW ========== -->
+<div class="state">
+  <div class="state-label">1. 상세 보기 (자기 평가 2점)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span>
+      <div class="title">질문 기록</div>
+      <span class="icon-btn" data-tap aria-label="질문 수정"><svg class="i"><use href="#i-edit"/></svg></span>
+      <span class="icon-btn" data-tap aria-label="더보기"><svg class="i"><use href="#i-more"/></svg></span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var"><span class="ellipsis">새벽소프트 · 2차 면접 · 대면 · 2026.12.14 (월)</span></div>
+      <div class="pad"><div class="t-title-l">트래픽이 갑자기 10배로 늘면 어떤 순서로 대응하시겠어요?</div></div>
+      <div class="row wrap pad" style="padding-top:var(--space-md)">
+        <span class="chip static">시스템 설계</span><span class="chip static">장애 대응</span>
+      </div>
+      <div class="block">
+        <div class="t-title-s var">자기 평가</div>
+        <div class="row"><span class="badge b-low">2 · 부족</span><span class="t-body-m var">1~2점 질문은 약점 노트에 모여요</span></div>
+      </div>
+      <div class="block">
+        <div class="t-title-s var">내 답변</div>
+        <div class="t-body-l answer">먼저 모니터링 지표로 병목 지점을 확인하고, 애플리케이션 서버를 수평 확장하겠다고 답했습니다.
+DB 커넥션 풀이 먼저 고갈될 수 있다는 점은 말했지만, 캐시 도입이나 읽기 전용 복제본 같은 구체적인 대안은 설명하지 못했습니다.</div>
+      </div>
+      <div class="block" style="padding-top:var(--space-xl)">
+        <div class="repeat-card" data-tap role="link">
+          <svg class="i"><use href="#i-repeat"/></svg>
+          <div class="grow"><div class="t-title-s">다른 회사 2곳에서도 받은 질문</div><div class="t-body-s">다솜커머스, 솔빛게임즈</div></div>
+          <svg class="i"><use href="#i-chev-r"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="pager">
+      <span class="btn btn-text icon-lead" data-tap><svg><use href="#i-chev-l"/></svg>이전 질문</span>
+      <span class="t-body-m var" aria-label="5개 중 2번째 질문">2 / 5</span>
+      <span class="btn btn-text icon-trail" data-tap>다음 질문<svg><use href="#i-chev-r"/></svg></span>
+    </div>
+  </div>
+  <div class="state-note">Repeated card → 12 반복 질문 상세; hidden when no other company asked a similar question. Pager hidden when opened from 11/13 (no interview sequence context) or when the interview has one question; disabled at first/last. Answer empty → "아직 답변을 적지 않았어요" (onSurfaceVariant) + TextButton "답변 쓰기" (opens edit).</div>
+</div>
+
+<!-- ========== 2. EDIT ========== -->
+<div class="state">
+  <div class="state-label">2. 수정 (전체 화면 대화상자)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">질문 수정</div>
+      <span class="btn btn-text" data-tap style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var"><span class="ellipsis">새벽소프트 · 2차 면접 · 대면 · 2026.12.14 (월)</span></div>
+      <div class="form">
+        <div>
+          <div class="tf"><span class="lbl">질문 *</span>트래픽이 갑자기 10배로 늘면 어떤 순서로 대응하시겠어요?</div>
+        </div>
+        <div>
+          <div class="tf focus" style="min-height:168px"><span class="lbl">내 답변</span>먼저 모니터링 지표로 병목 지점을 확인하고, 애플리케이션 서버를 수평 확장하겠다고 답했습니다. DB 커넥션 풀이 먼저 고갈될 수 있다는 점은 말했지만, 캐시 도입이나…</div>
+          <div class="helper"><span>면접에서 실제로 한 답변을 적어 두세요</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">자기 평가 *</span><span class="t-body-m" style="font-weight:500">2 · 부족</span></div>
+          <div class="seg" role="radiogroup" aria-label="자기 평가">
+            <div data-tap aria-label="1점, 전혀 못함">1</div>
+            <div class="on" data-tap aria-label="2점, 부족"><svg><use href="#i-check"/></svg>2</div>
+            <div data-tap aria-label="3점, 보통">3</div>
+            <div data-tap aria-label="4점, 잘함">4</div>
+            <div data-tap aria-label="5점, 완벽">5</div>
+          </div>
+          <div class="helper" style="padding-left:var(--space-xs);padding-right:var(--space-xs)"><span>1 전혀 못함</span><span>5 완벽</span></div>
+          <div class="notice" style="margin-top:var(--space-sm)"><svg><use href="#i-flag"/></svg><span>1~2점으로 평가한 질문은 약점 노트에 추가돼요.</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">태그</span></div>
+          <div class="tf chips" style="--tf-bg:var(--color-surface)">
+            <span class="input-chip">시스템 설계<span class="x" data-tap aria-label="시스템 설계 태그 삭제"><svg><use href="#i-close"/></svg></span></span>
+            <span class="input-chip">장애 대응<span class="x" data-tap aria-label="장애 대응 태그 삭제"><svg><use href="#i-close"/></svg></span></span>
+            <span class="t-body-l var" style="align-self:center;padding-left:var(--space-xs)">태그 입력 후 Enter</span>
+          </div>
+          <div class="row wrap" style="padding-top:var(--space-sm)">
+            <span class="t-body-s var">자주 쓴 태그</span>
+            <span class="chip" data-tap><svg><use href="#i-add"/></svg>Java/Spring</span>
+            <span class="chip" data-tap><svg><use href="#i-add"/></svg>DB</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">Close (X) with unsaved changes → frame 4 dialog. "저장" is the single primary action (TextButton in app bar, full-screen-dialog pattern); disabled while saving and shows a 24dp progress indicator in its place. Notice under rating appears only when 1 or 2 is selected.</div>
+</div>
+
+<!-- ========== 3. CREATE + VALIDATION ========== -->
+<div class="state">
+  <div class="state-label">3. 추가 + 검증 오류</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">질문 추가</div>
+      <span class="btn btn-text" data-tap style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var"><span class="ellipsis">다솜커머스 · 2차 면접 · 대면 · 2026.12.03 (목)</span></div>
+      <div class="form">
+        <div>
+          <div class="tf err"><span class="lbl">질문 *</span><span class="ph">받은 질문을 적어 주세요</span></div>
+          <div class="helper err"><span>질문을 입력하세요.</span></div>
+        </div>
+        <div>
+          <div class="tf" style="min-height:120px"><span class="lbl">내 답변</span><span class="ph">기억나는 만큼 적어 두세요 (나중에 써도 돼요)</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s" style="color:var(--color-error)">자기 평가 *</span><span class="t-body-m var">선택 안 함</span></div>
+          <div class="seg err" role="radiogroup" aria-label="자기 평가">
+            <div data-tap>1</div><div data-tap>2</div><div data-tap>3</div><div data-tap>4</div><div data-tap>5</div>
+          </div>
+          <div class="helper err" style="padding-left:var(--space-xs)"><span>자기 평가를 선택하세요.</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">태그</span></div>
+          <div class="tf"><span class="ph">예: 자기소개, 이직 사유, DB</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="snackbar" role="alert" style="bottom:var(--space-lg)"><span class="grow">입력하지 않은 항목이 있어요.</span></div>
+  </div>
+  <div class="state-note">Client-side check on 저장; focus moves to the first invalid field. Server 400 <code>errors</code> map to the same helper slots by field key. Whether 자기 평가 is required is an open question (designed as required so the weakness note works).</div>
+</div>
+
+<!-- ========== 4. DISCARD ========== -->
+<div class="state">
+  <div class="state-label">4. 수정 취소 확인</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface"><svg class="i"><use href="#i-close"/></svg></span><div class="title">질문 수정</div><span class="btn btn-text">저장</span></div>
+    <div class="form"><div class="tf"><span class="lbl">질문 *</span>트래픽이 갑자기 10배로 늘면 어떤 순서로 대응하시겠어요?</div></div>
+    <div class="scrim"></div>
+    <div class="dialog" role="alertdialog">
+      <div class="d-title">수정한 내용을 버릴까요?</div>
+      <div class="t-body-m var">저장하지 않은 내용은 사라져요.</div>
+      <div class="d-actions"><span class="btn btn-text" data-tap>계속 수정</span><span class="btn btn-text danger" data-tap>버리기</span></div>
+    </div>
+  </div>
+  <div class="state-note">Also triggered by system back. No dialog when nothing changed.</div>
+</div>
+
+<!-- ========== 5. DELETE ========== -->
+<div class="state">
+  <div class="state-label">5. 더보기 → 질문 삭제 확인</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface"><svg class="i"><use href="#i-back"/></svg></span><div class="title">질문 기록</div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-more"/></svg></span></div>
+    <div class="pad"><div class="t-title-l">트래픽이 갑자기 10배로 늘면 어떤 순서로 대응하시겠어요?</div></div>
+    <div class="scrim"></div>
+    <div class="dialog" role="alertdialog">
+      <div class="d-title">이 질문을 삭제할까요?</div>
+      <div class="t-body-m var">답변과 자기 평가도 함께 삭제되고, 반복 질문과 약점 노트에서도 빠져요. 되돌릴 수 없어요.</div>
+      <div class="d-actions"><span class="btn btn-text" data-tap>취소</span><span class="btn btn-text danger" data-tap>삭제</span></div>
+    </div>
+  </div>
+  <div class="state-note">After delete: pop to the previous screen, SnackBar "질문을 삭제했어요".</div>
+</div>
+
+<!-- ========== 6. LOADING ========== -->
+<div class="state">
+  <div class="state-label">6. 로딩</div>
+  <div class="frame" aria-busy="true">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title">질문 기록</div></div>
+    <div class="content">
+      <div class="pad" style="display:flex;flex-direction:column;gap:10px">
+        <span class="skel" style="width:220px;height:12px"></span>
+        <span class="skel" style="width:300px;height:22px;margin-top:4px"></span>
+        <span class="skel" style="width:200px;height:22px"></span>
+        <div class="row" style="margin-top:6px"><span class="skel" style="width:80px;height:32px;border-radius:8px"></span><span class="skel" style="width:72px;height:32px;border-radius:8px"></span></div>
+        <span class="skel" style="width:60px;height:14px;margin-top:16px"></span>
+        <span class="skel" style="width:72px;height:24px;border-radius:8px"></span>
+        <span class="skel" style="width:60px;height:14px;margin-top:16px"></span>
+        <span class="skel" style="width:320px;height:16px"></span><span class="skel" style="width:310px;height:16px"></span><span class="skel" style="width:260px;height:16px"></span>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">Edit/more actions appear after load. When opened from a list that already has the question, render that data immediately and refresh silently.</div>
+</div>
+
+<!-- ========== 7. ERROR ========== -->
+<div class="state">
+  <div class="state-label">7. 오류</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title">질문 기록</div></div>
+    <div class="content">
+      <div class="state-block" style="padding-top:140px">
+        <div class="state-icon err"><svg class="i i48"><use href="#i-error"/></svg></div>
+        <div class="t-title-m">질문을 불러오지 못했어요</div>
+        <div class="t-body-m var">인터넷 연결을 확인한 뒤 다시 시도해 주세요.</div>
+        <span class="btn btn-filled icon-lead" data-tap><svg><use href="#i-refresh"/></svg>다시 시도</span>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">404 variant: "질문을 찾을 수 없어요" / "이미 삭제되었을 수 있어요." / button "돌아가기". Save failure (network) in edit mode: stay on the form, SnackBar "저장하지 못했어요" + action "다시 시도".</div>
+</div>
+
+<!-- ========== 8. DARK ========== -->
+<div class="state">
+  <div class="state-label">8. 다크 테마 (자기 평가 4점, 반복 없음)</div>
+  <div class="frame dark">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface"><svg class="i"><use href="#i-back"/></svg></span><div class="title">질문 기록</div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-more"/></svg></span></div>
+    <div class="content">
+      <div class="ctx t-body-s var"><span class="ellipsis">새벽소프트 · 1차 면접 · 화상 · 2026.12.09 (수)</span></div>
+      <div class="pad"><div class="t-title-l">@Transactional의 전파 속성 중 REQUIRES_NEW를 써 본 경험이 있나요?</div></div>
+      <div class="row wrap pad" style="padding-top:var(--space-md)"><span class="chip static">Java/Spring</span></div>
+      <div class="block"><div class="t-title-s var">자기 평가</div><div class="row"><span class="badge b-high">4 · 잘함</span></div></div>
+      <div class="block"><div class="t-title-s var">내 답변</div>
+        <div class="t-body-l answer">주문 실패와 관계없이 감사 로그는 남겨야 해서 로그 저장 메서드에 REQUIRES_NEW를 적용했다고 설명했습니다. 커넥션을 하나 더 쓰는 점도 함께 말했습니다.</div></div>
+    </div>
+    <div class="pager">
+      <span class="btn btn-text icon-lead disabled" aria-disabled="true"><svg><use href="#i-chev-l"/></svg>이전 질문</span>
+      <span class="t-body-m var">1 / 7</span>
+      <span class="btn btn-text icon-trail"><svg style="display:none"></svg>다음 질문<svg><use href="#i-chev-r"/></svg></span>
+    </div>
+  </div>
+  <div class="state-note">First question: 이전 disabled. No repeated card (asked only here). Rating 3 uses the ratingMid badge ("3 · 보통").</div>
+</div>
+
+</div>
+</body>
+</html>

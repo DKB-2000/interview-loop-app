@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>13 약점 노트 · interview-loop</title>
+<style>
+/* ===== Tokens (docs/design/tokens.md v1) — identical block in every screen file ===== */
+:root{
+  --color-primary:#415F91;--color-on-primary:#FFFFFF;--color-primary-container:#D6E3FF;--color-on-primary-container:#284777;
+  --color-secondary:#565F71;--color-on-secondary:#FFFFFF;--color-secondary-container:#DAE2F9;--color-on-secondary-container:#3E4759;
+  --color-tertiary:#705575;--color-on-tertiary:#FFFFFF;--color-tertiary-container:#FAD8FD;--color-on-tertiary-container:#573E5C;
+  --color-error:#BA1A1A;--color-on-error:#FFFFFF;--color-error-container:#FFDAD6;--color-on-error-container:#93000A;
+  --color-surface:#F9F9FF;--color-on-surface:#191C20;--color-on-surface-variant:#44474E;
+  --color-surface-container-lowest:#FFFFFF;--color-surface-container-low:#F3F3FA;--color-surface-container:#EDEDF4;--color-surface-container-high:#E7E8EE;--color-surface-container-highest:#E2E2E9;
+  --color-outline:#74777F;--color-outline-variant:#C4C6D0;
+  --color-inverse-surface:#2E3036;--color-inverse-on-surface:#F0F0F7;--color-inverse-primary:#AAC7FF;
+  --color-result-in-progress:#D6E3FF;--color-on-result-in-progress:#284777;
+  --color-result-passed:#CDEDA3;--color-on-result-passed:#354E16;
+  --color-result-rejected:#FFDAD6;--color-on-result-rejected:#93000A;
+  --color-result-withdrawn:#E2E2E9;--color-on-result-withdrawn:#44474E;
+  --color-success:#4C662B;
+  --font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --type-headline-small-size:24px;--type-headline-small-line:32px;
+  --type-title-large-size:22px;--type-title-large-line:28px;
+  --type-title-medium-size:16px;--type-title-medium-line:24px;
+  --type-title-small-size:14px;--type-title-small-line:20px;
+  --type-body-large-size:16px;--type-body-large-line:24px;
+  --type-body-medium-size:14px;--type-body-medium-line:20px;
+  --type-body-small-size:12px;--type-body-small-line:16px;
+  --type-label-large-size:14px;--type-label-large-line:20px;
+  --type-label-medium-size:12px;--type-label-medium-line:16px;
+  --space-xxs:2px;--space-xs:4px;--space-sm:8px;--space-md:12px;--space-lg:16px;--space-xl:24px;--space-xxl:32px;
+  --shape-extra-small:4px;--shape-small:8px;--shape-medium:12px;--shape-large:16px;--shape-extra-large:28px;--shape-full:9999px;
+}
+.dark{
+  --color-primary:#AAC7FF;--color-on-primary:#0A305F;--color-primary-container:#284777;--color-on-primary-container:#D6E3FF;
+  --color-secondary:#BEC6DC;--color-on-secondary:#283141;--color-secondary-container:#3E4759;--color-on-secondary-container:#DAE2F9;
+  --color-tertiary:#DDBCE0;--color-on-tertiary:#3F2844;--color-tertiary-container:#573E5C;--color-on-tertiary-container:#FAD8FD;
+  --color-error:#FFB4AB;--color-on-error:#690005;--color-error-container:#93000A;--color-on-error-container:#FFDAD6;
+  --color-surface:#111318;--color-on-surface:#E2E2E9;--color-on-surface-variant:#C4C6D0;
+  --color-surface-container-lowest:#0C0E13;--color-surface-container-low:#191C20;--color-surface-container:#1D2024;--color-surface-container-high:#282A2F;--color-surface-container-highest:#33353A;
+  --color-outline:#8E9099;--color-outline-variant:#44474E;
+  --color-inverse-surface:#E2E2E9;--color-inverse-on-surface:#2E3036;--color-inverse-primary:#415F91;
+  --color-result-in-progress:#284777;--color-on-result-in-progress:#D6E3FF;
+  --color-result-passed:#354E16;--color-on-result-passed:#CDEDA3;
+  --color-result-rejected:#93000A;--color-on-result-rejected:#FFDAD6;
+  --color-result-withdrawn:#33353A;--color-on-result-withdrawn:#C4C6D0;
+  --color-success:#B1D18A;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#D5D6DB;font-family:var(--font-family);color:#1b1b1f}
+h1.board-title{font:600 20px/28px var(--font-family);margin:0 0 4px}
+p.board-desc{font:400 13px/20px var(--font-family);margin:0 0 16px;max-width:1100px}
+.toggle{font:500 13px var(--font-family);display:inline-flex;gap:6px;align-items:center;margin-bottom:20px}
+#show-targets:checked ~ .board [data-tap]{outline:2px dashed #D0006F;outline-offset:-2px}
+.board{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.state{width:360px;display:flex;flex-direction:column;gap:8px}
+.state-label{font:600 14px/20px var(--font-family)}
+.state-note{font:400 12px/18px var(--font-family);color:#333}
+.frame{width:360px;height:800px;position:relative;overflow:hidden;border-radius:20px;box-shadow:0 0 0 1px #9a9aa2;background:var(--color-surface);color:var(--color-on-surface);display:flex;flex-direction:column;font-family:var(--font-family)}
+.statusbar{height:24px;flex:none;padding:0 var(--space-lg);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;color:var(--color-on-surface-variant)}
+.appbar{height:64px;flex:none;display:flex;align-items:center;padding:0 var(--space-xs)}
+.appbar .title{flex:1;min-width:0;font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500;padding:0 var(--space-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.content{flex:1;min-height:0;overflow:hidden;position:relative}
+.pad{padding:0 var(--space-lg)}
+svg.i{width:24px;height:24px;fill:currentColor;flex:none}
+svg.i48{width:48px;height:48px}
+.navbar{height:80px;flex:none;background:var(--color-surface-container);display:flex;padding-top:12px}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:var(--type-label-medium-size);line-height:var(--type-label-medium-line);font-weight:500;color:var(--color-on-surface-variant)}
+.nav-ind{width:64px;height:32px;border-radius:var(--shape-full);display:flex;align-items:center;justify-content:center}
+.nav-item.on{color:var(--color-on-surface);font-weight:600}
+.nav-item.on .nav-ind{background:var(--color-secondary-container);color:var(--color-on-secondary-container)}
+.chip-row{display:flex;gap:var(--space-sm);padding:0 var(--space-lg);overflow:hidden;white-space:nowrap}
+.chip{height:32px;flex:none;display:inline-flex;align-items:center;gap:var(--space-xs);padding:0 var(--space-md);border:1px solid var(--color-outline);border-radius:var(--shape-small);background:transparent;font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;color:var(--color-on-surface-variant);white-space:nowrap}
+.chip.trail{padding-right:var(--space-sm)}
+.chip svg{width:18px;height:18px;fill:currentColor}
+.list{display:flex;flex-direction:column;gap:var(--space-md);padding:0 var(--space-lg) var(--space-lg)}
+.card{background:var(--color-surface-container-low);border-radius:var(--shape-medium);padding:var(--space-lg);display:flex;flex-direction:column;gap:var(--space-sm)}
+.row{display:flex;align-items:center;gap:var(--space-sm)}
+.row.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.t-title-m{font-size:var(--type-title-medium-size);line-height:var(--type-title-medium-line);font-weight:600}
+.t-title-s{font-size:var(--type-title-small-size);line-height:var(--type-title-small-line);font-weight:500}
+.t-body-m{font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line)}
+.t-body-s{font-size:var(--type-body-small-size);line-height:var(--type-body-small-line)}
+.var{color:var(--color-on-surface-variant)}
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.divider{height:1px;background:var(--color-outline-variant);flex:none}
+.badge{display:inline-flex;align-items:center;gap:var(--space-xxs);height:24px;padding:0 var(--space-sm);border-radius:var(--shape-small);font-size:var(--type-label-medium-size);line-height:var(--type-label-medium-line);font-weight:500;white-space:nowrap;flex:none}
+.badge svg{width:16px;height:16px;fill:currentColor}
+.badge.icon{padding-left:6px}
+.b-repeat{background:var(--color-tertiary-container);color:var(--color-on-tertiary-container)}
+.b-low{background:var(--color-result-rejected);color:var(--color-on-result-rejected)}
+.btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);padding:0 var(--space-xl);border-radius:var(--shape-full);border:0;font-family:inherit;font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;white-space:nowrap;flex:none}
+.btn svg{width:18px;height:18px;fill:currentColor}
+.btn.icon-lead{padding-left:var(--space-lg)}
+.btn-filled{background:var(--color-primary);color:var(--color-on-primary)}
+.btn-tonal{background:var(--color-secondary-container);color:var(--color-on-secondary-container)}
+.btn-outlined{background:transparent;border:1px solid var(--color-outline);color:var(--color-primary)}
+.btn-text{background:transparent;color:var(--color-primary);padding:0 var(--space-md)}
+.skel{background:var(--color-surface-container-high);border-radius:var(--shape-extra-small);display:block}
+.linear{height:4px;border-radius:var(--shape-full);background:var(--color-surface-container-highest);overflow:hidden}
+.linear > i{display:block;height:100%;background:var(--color-primary);border-radius:var(--shape-full)}
+.state-block{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--space-sm);padding:var(--space-xxl) var(--space-xl)}
+.state-icon{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:var(--space-sm);background:var(--color-surface-container-high);color:var(--color-on-surface-variant)}
+.state-icon.err{background:var(--color-error-container);color:var(--color-on-error-container)}
+.state-block .btn{margin-top:var(--space-md)}
+.snackbar{position:absolute;left:var(--space-lg);right:var(--space-lg);bottom:96px;z-index:4;min-height:48px;display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-xs) var(--space-sm) var(--space-xs) var(--space-lg);border-radius:var(--shape-extra-small);background:var(--color-inverse-surface);color:var(--color-inverse-on-surface);font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.snackbar .act{color:var(--color-inverse-primary);font-weight:500;padding:0 var(--space-md);height:48px;display:flex;align-items:center;flex:none}
+.seg{display:flex;height:40px;border:1px solid var(--color-outline);border-radius:var(--shape-full);overflow:hidden}
+.seg > div{flex:1;display:flex;align-items:center;justify-content:center;gap:var(--space-xs);border-left:1px solid var(--color-outline);font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;color:var(--color-on-surface);white-space:nowrap}
+.seg > div:first-child{border-left:0}
+.seg > div.on{background:var(--color-secondary-container);color:var(--color-on-secondary-container)}
+.seg svg{width:18px;height:18px;fill:currentColor}
+
+/* ===== Screen-specific (13) ===== */
+.summary{margin:0 var(--space-lg) var(--space-lg);padding:var(--space-lg);border-radius:var(--shape-medium);background:var(--color-primary-container);color:var(--color-on-primary-container);display:flex;flex-direction:column;gap:var(--space-sm)}
+.summary .linear{background:color-mix(in srgb,var(--color-on-primary-container) 20%,transparent)}
+.summary .linear > i{background:var(--color-on-primary-container)}
+.controls{display:flex;flex-direction:column;gap:var(--space-md);padding:0 var(--space-lg) var(--space-md)}
+.w-card .actions{display:flex;justify-content:flex-end;margin-top:var(--space-xs)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+  <symbol id="i-error" viewBox="0 0 24 24"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></symbol>
+  <symbol id="i-work" viewBox="0 0 24 24"><path d="M14 6V4h-4v2h4zM4 8v11h16V8H4zm16-2c1.11 0 2 .89 2 2v11c0 1.11-.89 2-2 2H4c-1.11 0-2-.89-2-2l.01-11c0-1.11.88-2 1.99-2h4V4c0-1.11.89-2 2-2h4c1.11 0 2 .89 2 2v2h4z"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M12.36 6l.4 2H18v6h-3.36l-.4-2H7V6h5.36M14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6L14 4z"/></symbol>
+  <symbol id="i-flag-fill" viewBox="0 0 24 24"><path d="M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
+</svg>
+
+<h1 class="board-title">13 약점 노트 (Weakness note)</h1>
+<p class="board-desc">Top-level destination 3 / 4. Questions self-rated 1–2 are collected automatically into a prep list. The user marks each one "준비 완료" after practicing; progress is shown on top. Tapping a card opens 09 to rewrite the answer or re-rate. No FAB (items come from ratings). Weakness API does not exist yet.</p>
+<input type="checkbox" id="show-targets"><label class="toggle" for="show-targets">터치 영역 표시 (48dp 대상 요소에 점선)</label>
+
+<div class="board">
+
+<!-- ========== 1. DEFAULT: TODO ========== -->
+<div class="state">
+  <div class="state-label">1. 기본: 준비 전</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">약점 노트</div></div>
+    <div class="summary" role="group" aria-label="준비 현황: 6개 중 2개 준비 완료">
+      <div class="t-title-s">다음 면접 전에 준비할 질문</div>
+      <div class="t-title-m">6개 중 2개 준비 완료</div>
+      <div class="linear" role="progressbar" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100"><i style="width:33%"></i></div>
+      <div class="t-body-s">자기 평가 1~2점인 질문이 자동으로 모여요.</div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="radiogroup" aria-label="준비 상태">
+        <div class="on" data-tap><svg><use href="#i-check"/></svg>준비 전 4</div>
+        <div data-tap>준비 완료 2</div>
+        <div data-tap>전체 6</div>
+      </div>
+      <div class="row"><span class="chip trail" data-tap><svg><use href="#i-sort"/></svg>반복 많은 순<svg><use href="#i-drop"/></svg></span></div>
+    </div>
+    <div class="content">
+      <div class="list">
+        <div class="card w-card" data-tap>
+          <div class="t-title-m clamp2">이직하려는 이유가 무엇인가요?</div>
+          <div class="row wrap"><span class="badge b-low">2 · 부족</span><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>4개 회사</span></div>
+          <div class="t-body-s var ellipsis">최근: 새벽소프트 · 2차 면접 · 12.14</div>
+          <div class="actions"><span class="btn btn-outlined icon-lead" data-tap><svg><use href="#i-check"/></svg>준비 완료로 표시</span></div>
+        </div>
+        <div class="card w-card" data-tap>
+          <div class="t-title-m clamp2">트래픽이 갑자기 10배로 늘면 어떤 순서로 대응하시겠어요?</div>
+          <div class="row wrap"><span class="badge b-low">2 · 부족</span><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>3개 회사</span></div>
+          <div class="t-body-s var ellipsis">최근: 새벽소프트 · 2차 면접 · 12.14</div>
+          <div class="actions"><span class="btn btn-outlined icon-lead" data-tap><svg><use href="#i-check"/></svg>준비 완료로 표시</span></div>
+        </div>
+        <div class="card w-card" data-tap>
+          <div class="t-title-m clamp2">결제 승인이 중복으로 일어나지 않게 하려면 어떻게 설계하나요?</div>
+          <div class="row wrap"><span class="badge b-low">1 · 전혀 못함</span></div>
+          <div class="t-body-s var ellipsis">최근: 다솜커머스 · 1차 면접 · 11.25</div>
+          <div class="actions"><span class="btn btn-outlined icon-lead" data-tap><svg><use href="#i-check"/></svg>준비 완료로 표시</span></div>
+        </div>
+      </div>
+    </div>
+    <nav class="navbar">
+      <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div>
+      <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item on" data-tap><div class="nav-ind"><svg class="i"><use href="#i-flag-fill"/></svg></div>약점 노트</div>
+      <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">Rating badge = most recent self-rating of that question (with label text). Repeat badge only when the question belongs to a repeated group (2+ companies); tap on the card body → 09 (pager hidden). The "준비 완료로 표시" button is a separate 48dp target inside the card (stops propagation). Summary card hides when the whole note is empty.</div>
+</div>
+
+<!-- ========== 2. MARKED DONE + UNDO ========== -->
+<div class="state">
+  <div class="state-label">2. 준비 완료로 표시한 직후 (실행 취소)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">약점 노트</div></div>
+    <div class="summary">
+      <div class="t-title-s">다음 면접 전에 준비할 질문</div>
+      <div class="t-title-m">6개 중 3개 준비 완료</div>
+      <div class="linear"><i style="width:50%"></i></div>
+      <div class="t-body-s">자기 평가 1~2점인 질문이 자동으로 모여요.</div>
+    </div>
+    <div class="controls">
+      <div class="seg"><div class="on"><svg><use href="#i-check"/></svg>준비 전 3</div><div>준비 완료 3</div><div>전체 6</div></div>
+      <div class="row"><span class="chip trail"><svg><use href="#i-sort"/></svg>반복 많은 순<svg><use href="#i-drop"/></svg></span></div>
+    </div>
+    <div class="content">
+      <div class="list">
+        <div class="card w-card">
+          <div class="t-title-m clamp2">트래픽이 갑자기 10배로 늘면 어떤 순서로 대응하시겠어요?</div>
+          <div class="row wrap"><span class="badge b-low">2 · 부족</span><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>3개 회사</span></div>
+          <div class="t-body-s var ellipsis">최근: 새벽소프트 · 2차 면접 · 12.14</div>
+          <div class="actions"><span class="btn btn-outlined icon-lead"><svg><use href="#i-check"/></svg>준비 완료로 표시</span></div>
+        </div>
+        <div class="card w-card">
+          <div class="t-title-m clamp2">결제 승인이 중복으로 일어나지 않게 하려면 어떻게 설계하나요?</div>
+          <div class="row wrap"><span class="badge b-low">1 · 전혀 못함</span></div>
+          <div class="t-body-s var ellipsis">최근: 다솜커머스 · 1차 면접 · 11.25</div>
+          <div class="actions"><span class="btn btn-outlined icon-lead"><svg><use href="#i-check"/></svg>준비 완료로 표시</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="snackbar" role="status"><span class="grow">‘이직하려는 이유…’를 준비 완료로 옮겼어요</span><span class="act" data-tap>실행 취소</span></div>
+    <nav class="navbar">
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-flag-fill"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">Optimistic update: item leaves the 준비 전 list, counts and progress update, SnackBar with "실행 취소" (10 s; long enough for TalkBack users). On API failure: restore the item, SnackBar "저장하지 못했어요".</div>
+</div>
+
+<!-- ========== 3. DONE TAB ========== -->
+<div class="state">
+  <div class="state-label">3. 준비 완료 탭</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">약점 노트</div></div>
+    <div class="summary">
+      <div class="t-title-s">다음 면접 전에 준비할 질문</div>
+      <div class="t-title-m">6개 중 2개 준비 완료</div>
+      <div class="linear"><i style="width:33%"></i></div>
+      <div class="t-body-s">자기 평가 1~2점인 질문이 자동으로 모여요.</div>
+    </div>
+    <div class="controls">
+      <div class="seg"><div data-tap>준비 전 4</div><div class="on" data-tap><svg><use href="#i-check"/></svg>준비 완료 2</div><div data-tap>전체 6</div></div>
+      <div class="row"><span class="chip trail" data-tap><svg><use href="#i-sort"/></svg>반복 많은 순<svg><use href="#i-drop"/></svg></span></div>
+    </div>
+    <div class="content">
+      <div class="list">
+        <div class="card w-card" data-tap>
+          <div class="t-title-m clamp2">가장 어려웠던 프로젝트와 그 안에서 본인의 역할은 무엇이었나요?</div>
+          <div class="row wrap"><span class="badge b-low">1 · 전혀 못함</span><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>2개 회사</span></div>
+          <div class="t-body-s var ellipsis">최근: 이음헬스케어 · 1차 면접 · 12.01</div>
+          <div class="actions"><span class="btn btn-tonal icon-lead" data-tap aria-label="준비 완료됨. 눌러서 준비 전으로 되돌리기"><svg><use href="#i-check"/></svg>준비 완료</span></div>
+        </div>
+        <div class="card w-card" data-tap>
+          <div class="t-title-m clamp2">트랜잭션 격리 수준별 차이를 설명해 주세요.</div>
+          <div class="row wrap"><span class="badge b-low">2 · 부족</span></div>
+          <div class="t-body-s var ellipsis">최근: 다솜커머스 · 1차 면접 · 11.25</div>
+          <div class="actions"><span class="btn btn-tonal icon-lead" data-tap aria-label="준비 완료됨. 눌러서 준비 전으로 되돌리기"><svg><use href="#i-check"/></svg>준비 완료</span></div>
+        </div>
+      </div>
+    </div>
+    <nav class="navbar">
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-flag-fill"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">Done state = tonal button with check icon + text "준비 완료" (state shown by text and icon, not color). Tapping it reverts to 준비 전 (same SnackBar + undo pattern). 전체 tab mixes both with the same per-card button.</div>
+</div>
+
+<!-- ========== 4. EMPTY ========== -->
+<div class="state">
+  <div class="state-label">4. 빈 상태: 약점 노트 비어 있음</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">약점 노트</div></div>
+    <div class="content">
+      <div class="state-block" style="padding-top:120px">
+        <div class="state-icon"><svg class="i i48"><use href="#i-flag"/></svg></div>
+        <div class="t-title-m">약점 노트가 비어 있어요</div>
+        <div class="t-body-m var">질문을 기록할 때 자기 평가를 1~2점으로 남기면 여기에 모여 다음 면접 준비 목록이 돼요.</div>
+        <span class="btn btn-tonal" data-tap>지원 내역으로 가기</span>
+      </div>
+    </div>
+    <nav class="navbar">
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-flag-fill"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">No low-rated questions at all. Summary card and controls hidden.</div>
+</div>
+
+<!-- ========== 5. ALL DONE ========== -->
+<div class="state">
+  <div class="state-label">5. 빈 상태: 준비 전 질문을 모두 준비함</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">약점 노트</div></div>
+    <div class="summary">
+      <div class="t-title-s">다음 면접 전에 준비할 질문</div>
+      <div class="t-title-m">6개 모두 준비 완료</div>
+      <div class="linear"><i style="width:100%"></i></div>
+      <div class="t-body-s">자기 평가 1~2점인 질문이 자동으로 모여요.</div>
+    </div>
+    <div class="controls">
+      <div class="seg"><div class="on"><svg><use href="#i-check"/></svg>준비 전 0</div><div>준비 완료 6</div><div>전체 6</div></div>
+    </div>
+    <div class="content">
+      <div class="state-block">
+        <div class="t-title-m">준비할 질문을 모두 끝냈어요</div>
+        <div class="t-body-m var">새 면접에서 1~2점을 받은 질문이 생기면 다시 여기에 추가돼요.</div>
+        <span class="btn btn-outlined" data-tap>준비 완료 목록 보기</span>
+      </div>
+    </div>
+    <nav class="navbar">
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-flag-fill"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">Filtered-empty for 준비 전. Button switches the segment to 준비 완료.</div>
+</div>
+
+<!-- ========== 6. LOADING ========== -->
+<div class="state">
+  <div class="state-label">6. 로딩</div>
+  <div class="frame" aria-busy="true">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">약점 노트</div></div>
+    <div class="summary" style="background:var(--color-surface-container-low)">
+      <span class="skel" style="width:150px;height:14px"></span><span class="skel" style="width:170px;height:20px"></span><span class="skel" style="width:100%;height:4px"></span>
+    </div>
+    <div class="controls"><span class="skel" style="width:100%;height:40px;border-radius:9999px"></span></div>
+    <div class="content">
+      <div class="list">
+        <div class="card"><span class="skel" style="width:260px;height:18px"></span><div class="row"><span class="skel" style="width:64px;height:24px;border-radius:8px"></span><span class="skel" style="width:80px;height:24px;border-radius:8px"></span></div><span class="skel" style="width:200px;height:12px"></span><span class="skel" style="width:150px;height:40px;border-radius:9999px;align-self:flex-end"></span></div>
+        <div class="card"><span class="skel" style="width:280px;height:18px"></span><span class="skel" style="width:160px;height:18px"></span><div class="row"><span class="skel" style="width:64px;height:24px;border-radius:8px"></span></div><span class="skel" style="width:200px;height:12px"></span></div>
+      </div>
+    </div>
+    <nav class="navbar">
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-flag-fill"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+</div>
+
+<!-- ========== 7. ERROR ========== -->
+<div class="state">
+  <div class="state-label">7. 오류</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">약점 노트</div></div>
+    <div class="content">
+      <div class="state-block" style="padding-top:120px">
+        <div class="state-icon err"><svg class="i i48"><use href="#i-error"/></svg></div>
+        <div class="t-title-m">약점 노트를 불러오지 못했어요</div>
+        <div class="t-body-m var">인터넷 연결을 확인한 뒤 다시 시도해 주세요.</div>
+        <span class="btn btn-filled icon-lead" data-tap><svg><use href="#i-refresh"/></svg>다시 시도</span>
+      </div>
+    </div>
+    <nav class="navbar">
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-flag-fill"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+</div>
+
+<!-- ========== 8. DARK ========== -->
+<div class="state">
+  <div class="state-label">8. 다크 테마</div>
+  <div class="frame dark">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">약점 노트</div></div>
+    <div class="summary">
+      <div class="t-title-s">다음 면접 전에 준비할 질문</div>
+      <div class="t-title-m">6개 중 2개 준비 완료</div>
+      <div class="linear"><i style="width:33%"></i></div>
+      <div class="t-body-s">자기 평가 1~2점인 질문이 자동으로 모여요.</div>
+    </div>
+    <div class="controls">
+      <div class="seg"><div class="on"><svg><use href="#i-check"/></svg>준비 전 4</div><div>준비 완료 2</div><div>전체 6</div></div>
+      <div class="row"><span class="chip trail"><svg><use href="#i-sort"/></svg>반복 많은 순<svg><use href="#i-drop"/></svg></span></div>
+    </div>
+    <div class="content">
+      <div class="list">
+        <div class="card w-card"><div class="t-title-m clamp2">이직하려는 이유가 무엇인가요?</div>
+          <div class="row wrap"><span class="badge b-low">2 · 부족</span><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>4개 회사</span></div>
+          <div class="t-body-s var ellipsis">최근: 새벽소프트 · 2차 면접 · 12.14</div>
+          <div class="actions"><span class="btn btn-outlined icon-lead"><svg><use href="#i-check"/></svg>준비 완료로 표시</span></div></div>
+        <div class="card w-card"><div class="t-title-m clamp2">최근에 겪은 장애와 그 이후 회고 내용을 말씀해 주세요.</div>
+          <div class="row wrap"><span class="badge b-low">2 · 부족</span></div>
+          <div class="t-body-s var ellipsis">최근: 솔빛게임즈 · 1차 면접 · 11.28</div>
+          <div class="actions"><span class="btn btn-tonal icon-lead"><svg><use href="#i-check"/></svg>준비 완료</span></div></div>
+      </div>
+    </div>
+    <nav class="navbar">
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-flag-fill"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">Dark mock mixes a done card into the 준비 전 tab only to show both button styles in dark; in the app the 준비 전 tab never contains done items.</div>
+</div>
+
+</div>
+</body>
+</html>
