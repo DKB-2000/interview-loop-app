@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "interview-loop-app",
-    "description": "지원 내역 API 테스트. 위에서부터 순서대로 실행한다 (컬렉션 Run 가능). 1번 등록 응답의 id를 applicationId 변수에 자동 저장한다. [400] 항목은 입력값 검증 테스트.",
+    "description": "지원 내역·면접 기록 API 테스트. 위에서부터 순서대로 실행한다 (컬렉션 Run 가능). 1번 등록 응답의 id를 applicationId에, 19번 면접 등록 응답의 id를 interviewId에 자동 저장한다. [400] 항목은 입력값 검증 테스트.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -11,6 +11,10 @@
     },
     {
       "key": "applicationId",
+      "value": "1"
+    },
+    {
+      "key": "interviewId",
       "value": "1"
     }
   ],
@@ -547,7 +551,204 @@
       }
     },
     {
-      "name": "19. 삭제 (200)",
+      "name": "19. 면접 기록 등록 - 합격 후에도 가능 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('interviewId', body.id);",
+              "pm.test('applicationId 포함', () => pm.expect(String(body.applicationId)).to.eql(String(pm.collectionVariables.get('applicationId'))));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/applications/{{applicationId}}/interviews",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"round\": 1,\n  \"format\": \"VIDEO\",\n  \"interviewedAt\": \"2026-12-20T14:00:00\",\n  \"review\": \"1차 실무 면접 후기\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "20. 면접 기록 목록 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('1개 이상', () => pm.expect(pm.response.json().length).to.be.above(0));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/applications/{{applicationId}}/interviews"
+      }
+    },
+    {
+      "name": "21. 면접 기록 단건 조회 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/applications/{{applicationId}}/interviews/{{interviewId}}"
+      }
+    },
+    {
+      "name": "22. [400] 면접 기록 등록 - 차수 0, 형식 없음",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test('round, format 에러', () => { pm.expect(body.errors).to.have.property('round'); pm.expect(body.errors).to.have.property('format'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/applications/{{applicationId}}/interviews",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"round\": 0,\n  \"interviewedAt\": \"2026-12-20T14:00:00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "23. 면접 기록 수정 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('값이 바뀜', () => { pm.expect(body.round).to.eql(2); pm.expect(body.format).to.eql('ONSITE'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/applications/{{applicationId}}/interviews/{{interviewId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"round\": 2,\n  \"format\": \"ONSITE\",\n  \"interviewedAt\": \"2026-12-27T10:00:00\",\n  \"review\": \"2차 면접으로 수정\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "24. 다른 지원 내역 id로 면접 조회 (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/applications/999/interviews/{{interviewId}}"
+      }
+    },
+    {
+      "name": "25. 면접 기록 삭제 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/applications/{{applicationId}}/interviews/{{interviewId}}"
+      }
+    },
+    {
+      "name": "26. 삭제한 면접 다시 조회 (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/applications/{{applicationId}}/interviews/{{interviewId}}"
+      }
+    },
+    {
+      "name": "27. 삭제 (200)",
       "event": [
         {
           "listen": "test",
@@ -565,7 +766,7 @@
       }
     },
     {
-      "name": "20. 삭제한 id 다시 조회 (404)",
+      "name": "28. 삭제한 id 다시 조회 (404)",
       "event": [
         {
           "listen": "test",

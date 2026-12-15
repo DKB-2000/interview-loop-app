@@ -28,4 +28,22 @@ public class InterviewService {
         applicationService.findById(applicationId);   // 지원 내역이 있는지 먼저 확인 (없으면 404)
         return interviewRepository.findByApplicationIdOrderByInterviewedAtAsc(applicationId);
     }
+
+    public Interview findById(Long applicationId, Long interviewId) {
+        return interviewRepository.findByIdAndApplicationId(interviewId, applicationId)
+                .orElseThrow(() -> new InterviewNotFoundException(applicationId, interviewId));
+    }
+
+    @Transactional
+    public Interview update(Long applicationId, Long interviewId, InterviewUpdateRequest request) {
+        Interview interview = findById(applicationId, interviewId);
+        interview.update(request.round(), request.format(), request.interviewedAt(), request.review());
+        return interview;   // save() 없이 변경 감지로 UPDATE
+    }
+
+    @Transactional
+    public void delete(Long applicationId, Long interviewId) {
+        Interview interview = findById(applicationId, interviewId);
+        interviewRepository.delete(interview);
+    }
 }

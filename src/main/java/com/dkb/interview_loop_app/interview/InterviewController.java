@@ -25,4 +25,20 @@ public class InterviewController {
                 .map(InterviewResponse::from)
                 .toList();
     }
+
+    @GetMapping("/applications/{applicationId}/interviews/{interviewId}")
+    public InterviewResponse findById(@PathVariable Long applicationId, @PathVariable Long interviewId) {
+        return InterviewResponse.from(interviewService.findById(applicationId, interviewId));
+    }
+
+    @PutMapping("/applications/{applicationId}/interviews/{interviewId}")
+    public InterviewResponse update(@PathVariable Long applicationId, @PathVariable Long interviewId,
+                                    @Valid @RequestBody InterviewUpdateRequest request) {
+        return InterviewResponse.from(interviewService.update(applicationId, interviewId, request));
+    }
+
+    @DeleteMapping("/applications/{applicationId}/interviews/{interviewId}")
+    public void delete(@PathVariable Long applicationId, @PathVariable Long interviewId) {
+        interviewService.delete(applicationId, interviewId);
+    }
 }

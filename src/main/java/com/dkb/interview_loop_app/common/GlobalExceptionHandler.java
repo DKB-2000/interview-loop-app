@@ -1,6 +1,7 @@
 package com.dkb.interview_loop_app.common;
 
 import com.dkb.interview_loop_app.application.ApplicationNotFoundException;
+import com.dkb.interview_loop_app.interview.InterviewNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -57,6 +58,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidSortPropertyException.class)
     public ProblemDetail handleInvalidSort(InvalidSortPropertyException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    @ExceptionHandler(InterviewNotFoundException.class)
+    public ProblemDetail handleInterviewNotFound(InterviewNotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
 }

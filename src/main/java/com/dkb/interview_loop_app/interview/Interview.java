@@ -50,4 +50,13 @@ public class Interview {
         this.createdAt = LocalDateTime.now();
         this.updatedAt = this.createdAt;
     }
+
+    public void update(Integer round, InterviewFormat format,
+                       LocalDateTime interviewedAt, String review) {
+        this.round = round;
+        this.format = format;
+        this.interviewedAt = interviewedAt;
+        this.review = review;
+        this.updatedAt = LocalDateTime.now();
+    }
 }
