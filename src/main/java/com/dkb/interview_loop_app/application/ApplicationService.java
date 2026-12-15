@@ -1,9 +1,9 @@
 package com.dkb.interview_loop_app.application;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
@@ -19,8 +19,8 @@ public class ApplicationService {
         return applicationRepository.save(application);
     }
 
-    public List<Application> findAll(){
-        return applicationRepository.findAll();
+    public Page<Application> search(ApplicationResult result, StageType stageType, Pageable pageable) {
+        return applicationRepository.search(result, stageType, pageable);
     }
 
     public Application findById(Long id) {

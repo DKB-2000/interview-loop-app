@@ -52,7 +52,7 @@
       }
     },
     {
-      "name": "02. 전체 조회 (200)",
+      "name": "02. 목록 조회 - 필터 + 페이징 (200)",
       "event": [
         {
           "listen": "test",
@@ -60,14 +60,20 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('200 OK', () => pm.response.to.have.status(200));",
-              "pm.test('배열로 응답', () => pm.expect(pm.response.json()).to.be.an('array'));"
+              "const body = pm.response.json();",
+              "pm.test('페이지 형식으로 응답', () => {",
+              "    pm.expect(body.content).to.be.an('array');",
+              "    pm.expect(body).to.have.property('totalElements');",
+              "    pm.expect(body.page).to.eql(0);",
+              "});",
+              "pm.test('result 필터 적용', () => body.content.forEach(a => pm.expect(a.result).to.eql('IN_PROGRESS')));"
             ]
           }
         }
       ],
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/applications"
+        "url": "{{baseUrl}}/applications?result=IN_PROGRESS&page=0&size=20"
       }
     },
     {

@@ -1,9 +1,12 @@
 package com.dkb.interview_loop_app.application;
 
+import com.dkb.interview_loop_app.common.PageResponse;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 public class ApplicationController {
@@ -18,10 +21,13 @@ public class ApplicationController {
     }
 
     @GetMapping("/applications")
-    public List<ApplicationResponse> findAll() {
-        return applicationService.findAll().stream()
-                .map(ApplicationResponse::from)
-                .toList();
+    public PageResponse<ApplicationResponse> findAll(
+            @RequestParam(required = false) ApplicationResult result,
+            @RequestParam(required = false) StageType stageType,
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        Page<ApplicationResponse> page = applicationService.search(result, stageType, pageable)
+                .map(ApplicationResponse::from);
+        return PageResponse.from(page);
     }
 
     @GetMapping("/applications/{id}")
