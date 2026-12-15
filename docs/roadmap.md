@@ -20,7 +20,7 @@
 
 ## 2단계: DB 연결
 
-- [ ] JPA + PostgreSQL (로컬 DB는 Docker로 실행)
+- [x] JPA + PostgreSQL (로컬 DB는 Docker로 실행) (2026-12-15)
 - [ ] 메모리 저장소를 JPA Repository로 교체, `@Transactional`
 - [ ] 조회 조건 추가 (단계별·결과별 필터, 페이징)
 
