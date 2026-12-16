@@ -34,7 +34,7 @@ Full-screen dialog `Scaffold`:
 3. **Form** (`ListView`, padding `sm` top, `lg` sides, gap `xl` 24 between fields):
    - **질문 \*** — `TextField` outlined, multiline (minLines 1, maxLines 4), label "질문 *", hint "받은 질문을 적어 주세요", `textInputAction: next`.
    - **내 답변** — `TextField` outlined, multiline (minLines 5), label "내 답변", hint "기억나는 만큼 적어 두세요 (나중에 써도 돼요)", helper "면접에서 실제로 한 답변을 적어 두세요".
-   - **자기 평가 \*** — header row: `titleSmall` "자기 평가 *" + selected meaning `bodyMedium` w500 right ("2 · 부족" / "선택 안 함"). `SegmentedButton<int>` 5 segments "1"…"5", single select, `emptySelectionAllowed: true` (for create), check icon on the selected segment. Under it `bodySmall` captions: left "1 전혀 못함", right "5 완벽". When 1–2 selected: notice (`surfaceContainerHighest`, `flag_outlined`) "1~2점으로 평가한 질문은 약점 노트에 추가돼요."
+   - **자기 평가 \*** — header row: `titleSmall` "자기 평가 *" + selected meaning `bodyMedium` w500 right ("2 · 불만족" / "선택 안 함"). `SegmentedButton<int>` 5 segments "1"…"5", single select, `emptySelectionAllowed: true` (for create), check icon on the selected segment. Under it `bodySmall` captions: left "1 매우 불만족", right "5 매우 만족". When 1–2 selected: notice (`surfaceContainerHighest`, `flag_outlined`) "1~2점으로 평가한 질문은 약점 노트에 추가돼요."
    - **태그** — outlined container holding `InputChip`s (`secondaryContainer`, delete icon `close` 18 with its own 48dp target, tooltip "{tag} 태그 삭제") + inline text input (hint "태그 입력 후 Enter"; also commit on comma). Below: "자주 쓴 태그" `bodySmall` + `ActionChip`s with `add` icon (top 2–5 most used, excluding already added).
 4. **Discard dialog** (frame 4): `AlertDialog` "수정한 내용을 버릴까요?" / "저장하지 않은 내용은 사라져요." / `TextButton` 계속 수정, `TextButton` 버리기 (error color). Triggered by close or system back (`PopScope`) only when the form is dirty.
 
@@ -48,7 +48,7 @@ Full-screen dialog `Scaffold`:
 | Context: round/format/date | Interview `round`, `format`, `interviewedAt` (existing API) | "{round}차 면접 · {대면/화상/전화} · yyyy.MM.dd (E)". No single-interview GET exists yet: take it from `GET /applications/{id}/interviews` or pass it as an argument |
 | Question text | **GAP** question text | required |
 | My answer | **GAP** answer text | optional |
-| Self-rating | **GAP** rating (integer 1–5 assumed) | label map 1 전혀 못함 · 2 부족 · 3 보통 · 4 잘함 · 5 완벽 |
+| Self-rating | **GAP** rating (integer 1–5 assumed) | label map 1 매우 불만족 · 2 불만족 · 3 보통 · 4 만족 · 5 매우 만족 |
 | Tags | **GAP** tag list (strings) | display as entered; de-duplicate case-insensitively |
 | 자주 쓴 태그 | **GAP** user's tag usage list | top N by count |
 | Repeated card | **GAP** group membership: other companies asking a similar question + group id | hidden when 0 |
@@ -102,7 +102,7 @@ The whole Question resource is missing. The design needs (names are placeholders
 
 ## Open questions
 1. Is self-rating required? Design: required (otherwise the weakness note misses items). Alternative: optional with "평가 안 함".
-2. Rating scale: 1–5 with labels 전혀 못함/부족/보통/잘함/완벽 — confirm wording and scale.
+2. Rating scale: 1–5 with labels 매우 불만족/불만족/보통/만족/매우 만족 — confirm wording and scale.
 3. Should there be a separate "보완 답변" (improved answer after practice) apart from "내 답변"? Not designed; would affect 13.
 4. Tag vocabulary: free text vs. a fixed category list (e.g. 인성·이직, 시스템 설계)? Design supports free text + suggestions.
 5. Should the user be able to manually link/unlink a question to a repeated group from here?

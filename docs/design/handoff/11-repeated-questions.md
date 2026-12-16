@@ -36,7 +36,7 @@ Modal bottom sheet "정렬", `RadioListTile`s (56dp): 많이 나온 순 (회사 
 | Question | representative question text of the group | 2 lines |
 | "{n}개 회사" | count of distinct applications/companies in the group | group shown only when n ≥ 2 |
 | Company names | company names, most recent first | first 3 joined by ", " then " 외 {n-3}곳" |
-| 내 평가 평균 | average self-rating of questions in the group | 1 decimal ("3.4"); label from `round(avg)` (half up): 1 전혀 못함 · 2 부족 · 3 보통 · 4 잘함 · 5 완벽; badge ratingLow (≤2) / ratingMid (3) / ratingHigh (≥4) using the rounded value |
+| 내 평가 평균 | average self-rating of questions in the group | 1 decimal ("3.4"); label from `round(avg)` (half up): 1 매우 불만족 · 2 불만족 · 3 보통 · 4 만족 · 5 매우 만족; badge ratingLow (≤2) / ratingMid (3) / ratingHigh (≥4) using the rounded value |
 | 최근 | most recent `interviewedAt` among the group | "MM.dd" this year, else "yyyy.MM.dd" |
 | Sort | server or client sort | 많이 나온 순 = company count desc, tie → 최근 desc; 평가 낮은 순 = avg asc; 최근 받은 순 = latest desc |
 

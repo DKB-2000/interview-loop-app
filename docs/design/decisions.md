@@ -32,7 +32,7 @@ Dated log. Newest batch at the bottom. Format: decision → reason → alternati
 
 14. **Enum label refinements:** none in this batch. The labels from project-context.md are used verbatim (지원 철회, 처우 협의(오퍼), 필기·코딩 테스트 …).
 
-15. **Self-rating is a 1–5 SegmentedButton with labels 1 전혀 못함 · 2 부족 · 3 보통 · 4 잘함 · 5 완벽.** Five discrete steps are fast to tap after an interview, and the numbers stay legible at 200 % text scale. The scale itself is **not defined by the API**, so it is an open question in 09. Alternative: stars, rejected because they read as "review/quality" and are color-heavy.
+15. **Self-rating is a 1–5 SegmentedButton with labels 1 매우 불만족 · 2 불만족 · 3 보통 · 4 만족 · 5 매우 만족.** Five discrete steps are fast to tap after an interview, and the numbers stay legible at 200 % text scale. The scale itself is **not defined by the API**, so it is an open question in 09. Alternative: stars, rejected because they read as "review/quality" and are color-heavy.
 
 16. **Rating badges reuse the result color pairs:** low (1–2) uses the error container, mid (3) the neutral container, high (4–5) the success container. Fewer semantic colors to maintain, and every badge also carries the number and the label.
 
@@ -47,3 +47,9 @@ Dated log. Newest batch at the bottom. Format: decision → reason → alternati
 21. **Mockup icons are simplified inline SVGs.** The handoff/tokens icon names (Flutter `Icons.*`, Material Icons, Apache 2.0) are authoritative.
 
 22. **Settings screen (14) and account deletion (15) are not in this batch.** The 설정 tab is reserved so that adding the privacy policy link and 회원 탈퇴 later needs no navigation change.
+
+## 2026-12-16
+
+23. **Self-rating labels changed by the product owner:** 1 매우 불만족 · 2 불만족 · 3 보통 · 4 만족 · 5 매우 만족 (was 전혀 못함/부족/보통/잘함/완벽). Rating stays an integer 1–5, required; the backend stores only the number and the app maps it to the label.
+
+24. **Tags replaced by categories (product owner, 2026-12-16):** each question has exactly one required category. Major type is fixed (인성 질문 / 직무 질문 / 기타 질문); minor categories are a default list plus user-created ones. Free-text tags are dropped. Screens 09/11/13 still show tags and must be revised to a two-level category picker/filter (to do).

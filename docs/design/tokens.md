@@ -110,9 +110,9 @@ Semantic pairs not covered by the M3 roles. Each status is **always shown with i
 | resultPassed | #CDEDA3 / #354E16 | #354E16 / #CDEDA3 | 7.21 | 합격 badge (icon `check_circle`) |
 | resultRejected | #FFDAD6 / #93000A (= errorContainer pair) | #93000A / #FFDAD6 | 7.24 | 불합격 badge (icon `cancel`) |
 | resultWithdrawn | #E2E2E9 / #44474E (= surfaceContainerHighest / onSurfaceVariant) | #33353A / #C4C6D0 | 7.22 / 7.21 | 지원 철회 badge (icon `remove_circle_outline`) |
-| ratingLow (1–2) | = resultRejected pair | = resultRejected pair | 7.24 | self-rating badge "1 · 전혀 못함", "2 · 부족" |
+| ratingLow (1–2) | = resultRejected pair | = resultRejected pair | 7.24 | self-rating badge "1 · 매우 불만족", "2 · 불만족" |
 | ratingMid (3) | = resultWithdrawn pair | = resultWithdrawn pair | 7.22 | "3 · 보통" |
-| ratingHigh (4–5) | = resultPassed pair | = resultPassed pair | 7.21 | "4 · 잘함", "5 · 완벽" |
+| ratingHigh (4–5) | = resultPassed pair | = resultPassed pair | 7.21 | "4 · 만족", "5 · 매우 만족" |
 | success | #4C662B / on #FFFFFF | #B1D18A / on #1F3701 | not used for text on surface in v1 | reserved; unused in batch 1 |
 
 Success green values were chosen in the same tonal style; calculated 7.21 for the container pair. `success` on surface is **not verified** — do not use it for small text until checked.
