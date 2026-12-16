@@ -2,9 +2,10 @@ package com.dkb.interview_loop_app.interview;
 
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
-
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 
+@Tag(name = "면접 기록", description = "지원 내역에 속한 면접 기록")
 @RestController
 public class InterviewController {
     private final InterviewService interviewService;
