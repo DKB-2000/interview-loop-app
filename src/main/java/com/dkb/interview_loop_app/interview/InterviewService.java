@@ -18,6 +18,7 @@ public class InterviewService {
         this.applicationService = applicationService;
     }
 
+
     @Transactional
     public Interview create(Long applicationId, InterviewCreateRequest request) {
         Application application = applicationService.findById(applicationId);   // 없으면 404
@@ -32,6 +33,11 @@ public class InterviewService {
     public Interview findById(Long applicationId, Long interviewId) {
         return interviewRepository.findByIdAndApplicationId(interviewId, applicationId)
                 .orElseThrow(() -> new InterviewNotFoundException(applicationId, interviewId));
+    }
+
+    public Interview findById(Long interviewId) {
+        return interviewRepository.findById(interviewId)
+                .orElseThrow(() -> new InterviewNotFoundException(interviewId));
     }
 
     @Transactional

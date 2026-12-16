@@ -10,12 +10,14 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import com.dkb.interview_loop_app.application.InvalidSortPropertyException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-
+import com.dkb.interview_loop_app.question.QuestionNotFoundException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+
     @ExceptionHandler(ApplicationNotFoundException.class)
     public ProblemDetail handleNotFound(ApplicationNotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
@@ -64,5 +66,12 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleInterviewNotFound(InterviewNotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
+
+
+    @ExceptionHandler(QuestionNotFoundException.class)
+    public ProblemDetail handleQuestionNotFound(QuestionNotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
 
 }
