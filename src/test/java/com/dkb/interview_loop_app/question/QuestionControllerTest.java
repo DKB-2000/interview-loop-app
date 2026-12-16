@@ -23,6 +23,9 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import com.dkb.interview_loop_app.category.Category;
+import com.dkb.interview_loop_app.category.QuestionType;
+
 
 @WebMvcTest(QuestionController.class)
 class QuestionControllerTest {
@@ -32,6 +35,7 @@ class QuestionControllerTest {
 
     @MockitoBean
     QuestionService questionService;
+
 
     @Test
     @DisplayName("자기 평가가 6점이고 질문이 비어 있으면 400과 필드 에러 2개를 응답하고, Service는 호출하지 않는다")
@@ -59,7 +63,7 @@ class QuestionControllerTest {
         given(questionService.create(eq(999L), any()))
                 .willThrow(new InterviewNotFoundException(999L));
         String body = """
-                {"content": "자기소개 해주세요", "rating": 3}
+                {"categoryId": 1, "content": "자기소개 해주세요", "rating": 3}
                 """;
 
         // when & then
@@ -80,7 +84,10 @@ class QuestionControllerTest {
                 LocalDateTime.of(2026, 12, 20, 14, 0), null);
         ReflectionTestUtils.setField(interview, "id", 5L);
 
-        Question question = new Question(interview, "자기소개 해주세요", "저는...", 2);
+        Category category = Category.builtIn(QuestionType.PERSONALITY, "자기소개");
+        ReflectionTestUtils.setField(category, "id", 1L);
+
+        Question question = new Question(interview, category, "자기소개 해주세요", "저는...", 2);
         ReflectionTestUtils.setField(question, "id", 10L);
 
         given(questionService.findById(10L)).willReturn(question);
@@ -93,4 +100,5 @@ class QuestionControllerTest {
                 .andExpect(jsonPath("$.content").value("자기소개 해주세요"))
                 .andExpect(jsonPath("$.rating").value(2));
     }
+
 }

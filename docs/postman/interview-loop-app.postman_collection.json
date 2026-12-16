@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "interview-loop-app",
-    "description": "지원 내역·면접 기록·질문 기록 API 테스트. 위에서부터 순서대로 실행한다 (컬렉션 Run 가능). 1번 등록 응답의 id를 applicationId에, 19번 면접 등록 응답의 id를 interviewId에, 24번 질문 등록 응답의 id를 questionId에 자동 저장한다. [400] 항목은 입력값 검증 테스트.",
+    "description": "지원 내역·면접 기록·카테고리·질문 기록 API 테스트. 위에서부터 순서대로 실행한다 (컬렉션 Run 가능). 응답의 id를 applicationId, interviewId, builtInCategoryId, customCategoryId, questionId 변수에 자동 저장한다. [400] 항목은 입력값 검증 테스트. 서버 시작 시 기본 카테고리가 자동으로 들어가 있어야 한다.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -19,6 +19,14 @@
     },
     {
       "key": "questionId",
+      "value": "1"
+    },
+    {
+      "key": "builtInCategoryId",
+      "value": "1"
+    },
+    {
+      "key": "customCategoryId",
       "value": "1"
     }
   ],
@@ -698,7 +706,183 @@
       }
     },
     {
-      "name": "24. 질문 기록 등록 (200)",
+      "name": "24. 카테고리 목록 - 직무 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('기본 제공 카테고리가 있음', () => pm.expect(body.filter(c => c.builtIn).length).to.be.above(0));",
+              "pm.collectionVariables.set('builtInCategoryId', body[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/categories?type=JOB"
+      }
+    },
+    {
+      "name": "25. 사용자 카테고리 추가 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('customCategoryId', body.id);",
+              "pm.test('builtIn=false', () => pm.expect(body.builtIn).to.eql(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/categories",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"JOB\",\n  \"name\": \"Postman 테스트 카테고리\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "26. 같은 이름 카테고리 추가 - 앞뒤 공백 (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/categories",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"JOB\",\n  \"name\": \"  Postman 테스트 카테고리  \"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "27. [400] 카테고리 추가 - 대분류 없음, 이름 빈 값",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test('type, name 에러', () => { pm.expect(body.errors).to.have.property('type'); pm.expect(body.errors).to.have.property('name'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/categories",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "28. 기본 카테고리 이름 수정 (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/categories/{{builtInCategoryId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"바꾸면 안 됨\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "29. 기본 카테고리 삭제 (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/categories/{{builtInCategoryId}}"
+      }
+    },
+    {
+      "name": "30. 질문 기록 등록 (200)",
       "event": [
         {
           "listen": "test",
@@ -708,7 +892,8 @@
               "pm.test('200 OK', () => pm.response.to.have.status(200));",
               "const body = pm.response.json();",
               "pm.collectionVariables.set('questionId', body.id);",
-              "pm.test('rating 저장', () => pm.expect(body.rating).to.eql(2));"
+              "pm.test('rating 저장', () => pm.expect(body.rating).to.eql(2));",
+              "pm.test('카테고리 정보 포함', () => { pm.expect(body.categoryName).to.eql('Postman 테스트 카테고리'); pm.expect(body.questionType).to.eql('JOB'); });"
             ]
           }
         }
@@ -724,7 +909,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"content\": \"자기소개 해주세요\",\n  \"answer\": \"저는 5년차 백엔드 개발자입니다.\",\n  \"rating\": 2\n}",
+          "raw": "{\n  \"categoryId\": {{customCategoryId}},\n  \"content\": \"자기소개 해주세요\",\n  \"answer\": \"저는 5년차 백엔드 개발자입니다.\",\n  \"rating\": 2\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -734,7 +919,25 @@
       }
     },
     {
-      "name": "25. 질문 기록 목록 (200)",
+      "name": "31. 질문이 쓰는 카테고리 삭제 (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/categories/{{customCategoryId}}"
+      }
+    },
+    {
+      "name": "32. 질문 기록 목록 (200)",
       "event": [
         {
           "listen": "test",
@@ -753,7 +956,7 @@
       }
     },
     {
-      "name": "26. 질문 기록 단건 조회 (200)",
+      "name": "33. 질문 기록 단건 조회 (200)",
       "event": [
         {
           "listen": "test",
@@ -771,7 +974,7 @@
       }
     },
     {
-      "name": "27. [400] 질문 기록 등록 - 질문 공백, 평가 6점",
+      "name": "34. [400] 질문 기록 등록 - 질문 공백, 평가 6점, 카테고리 없음",
       "event": [
         {
           "listen": "test",
@@ -780,7 +983,7 @@
             "exec": [
               "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
               "const body = pm.response.json();",
-              "pm.test('content, rating 에러', () => { pm.expect(body.errors).to.have.property('content'); pm.expect(body.errors).to.have.property('rating'); });"
+              "pm.test('content, rating, categoryId 에러', () => { ['content','rating','categoryId'].forEach(f => pm.expect(body.errors).to.have.property(f)); });"
             ]
           }
         }
@@ -806,7 +1009,7 @@
       }
     },
     {
-      "name": "28. 질문 기록 수정 (200)",
+      "name": "35. 질문 기록 수정 (200)",
       "event": [
         {
           "listen": "test",
@@ -830,7 +1033,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"content\": \"자기소개 해주세요\",\n  \"answer\": \"경험 중심으로 다시 정리한 답변\",\n  \"rating\": 4\n}",
+          "raw": "{\n  \"categoryId\": {{builtInCategoryId}},\n  \"content\": \"자기소개 해주세요\",\n  \"answer\": \"경험 중심으로 다시 정리한 답변\",\n  \"rating\": 4\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -840,7 +1043,7 @@
       }
     },
     {
-      "name": "29. 없는 면접에 질문 등록 (404)",
+      "name": "36. 없는 면접에 질문 등록 (404)",
       "event": [
         {
           "listen": "test",
@@ -863,7 +1066,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"content\": \"자기소개 해주세요\",\n  \"rating\": 3\n}",
+          "raw": "{\n  \"categoryId\": {{builtInCategoryId}},\n  \"content\": \"자기소개 해주세요\",\n  \"rating\": 3\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -873,7 +1076,7 @@
       }
     },
     {
-      "name": "30. 질문 기록 삭제 (200)",
+      "name": "37. 질문 기록 삭제 (200)",
       "event": [
         {
           "listen": "test",
@@ -891,7 +1094,7 @@
       }
     },
     {
-      "name": "31. 삭제한 질문 다시 조회 (404)",
+      "name": "38. 삭제한 질문 다시 조회 (404)",
       "event": [
         {
           "listen": "test",
@@ -909,7 +1112,58 @@
       }
     },
     {
-      "name": "32. 다른 지원 내역 id로 면접 조회 (404)",
+      "name": "39. 사용자 카테고리 이름 수정 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/categories/{{customCategoryId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman 테스트 카테고리 2\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "40. 사용자 카테고리 삭제 - 쓰는 질문 없음 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/categories/{{customCategoryId}}"
+      }
+    },
+    {
+      "name": "41. 다른 지원 내역 id로 면접 조회 (404)",
       "event": [
         {
           "listen": "test",
@@ -927,7 +1181,7 @@
       }
     },
     {
-      "name": "33. 면접 기록 삭제 (200)",
+      "name": "42. 면접 기록 삭제 (200)",
       "event": [
         {
           "listen": "test",
@@ -945,7 +1199,7 @@
       }
     },
     {
-      "name": "34. 삭제한 면접 다시 조회 (404)",
+      "name": "43. 삭제한 면접 다시 조회 (404)",
       "event": [
         {
           "listen": "test",
@@ -963,7 +1217,7 @@
       }
     },
     {
-      "name": "35. 삭제 (200)",
+      "name": "44. 삭제 (200)",
       "event": [
         {
           "listen": "test",
@@ -981,7 +1235,7 @@
       }
     },
     {
-      "name": "36. 삭제한 id 다시 조회 (404)",
+      "name": "45. 삭제한 id 다시 조회 (404)",
       "event": [
         {
           "listen": "test",

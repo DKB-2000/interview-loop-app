@@ -1,6 +1,7 @@
 package com.dkb.interview_loop_app.common;
 
 import com.dkb.interview_loop_app.application.ApplicationNotFoundException;
+import com.dkb.interview_loop_app.category.CategoryNotFoundException;
 import com.dkb.interview_loop_app.interview.InterviewNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -70,6 +71,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(QuestionNotFoundException.class)
     public ProblemDetail handleQuestionNotFound(QuestionNotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(CategoryNotFoundException.class)
+    public ProblemDetail handleCategoryNotFound(CategoryNotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 

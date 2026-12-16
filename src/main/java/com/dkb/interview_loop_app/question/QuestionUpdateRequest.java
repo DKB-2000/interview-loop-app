@@ -7,6 +7,10 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record QuestionUpdateRequest(
+
+        @NotNull(message = "카테고리를 선택하세요.")
+        Long categoryId,
+
         @NotBlank(message = "질문을 입력하세요.")
         @Size(max = 500, message = "질문은 500자 이하로 입력하세요.")
         String content,

@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
-
+import com.dkb.interview_loop_app.category.Category;
 import java.time.LocalDateTime;
 
 @Entity
@@ -24,6 +24,10 @@ public class Question {
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Interview interview;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "category_id", nullable = false)
+    private Category category;
+
     @Column(nullable = false, length = 500)
     private String content;
 
@@ -36,8 +40,9 @@ public class Question {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    public Question(Interview interview, String content, String answer, Integer rating) {
+    public Question(Interview interview, Category category, String content, String answer, Integer rating) {
         this.interview = interview;
+        this.category = category;
         this.content = content;
         this.answer = answer;
         this.rating = rating;
@@ -45,7 +50,8 @@ public class Question {
         this.updatedAt = this.createdAt;
     }
 
-    public void update(String content, String answer, Integer rating) {
+    public void update(Category category, String content, String answer, Integer rating) {
+        this.category = category;
         this.content = content;
         this.answer = answer;
         this.rating = rating;

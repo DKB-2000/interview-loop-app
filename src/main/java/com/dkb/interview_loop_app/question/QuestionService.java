@@ -4,7 +4,8 @@ import com.dkb.interview_loop_app.interview.Interview;
 import com.dkb.interview_loop_app.interview.InterviewService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.dkb.interview_loop_app.category.Category;
+import com.dkb.interview_loop_app.category.CategoryService;
 import java.util.List;
 
 @Service
@@ -12,16 +13,20 @@ import java.util.List;
 public class QuestionService {
     private final QuestionRepository questionRepository;
     private final InterviewService interviewService;
+    private final CategoryService categoryService;
 
-    public QuestionService(QuestionRepository questionRepository, InterviewService interviewService) {
+    public QuestionService(QuestionRepository questionRepository, InterviewService interviewService,
+                           CategoryService categoryService) {
         this.questionRepository = questionRepository;
         this.interviewService = interviewService;
+        this.categoryService = categoryService;       // 추가
     }
 
     @Transactional
     public Question create(Long interviewId, QuestionCreateRequest request) {
-        Interview interview = interviewService.findById(interviewId);   // 없으면 404
-        return questionRepository.save(request.toEntity(interview));
+        Interview interview = interviewService.findById(interviewId);           // 없으면 404
+        Category category = categoryService.findById(request.categoryId());    // 없으면 404
+        return questionRepository.save(request.toEntity(interview, category));
     }
 
     public List<Question> findByInterview(Long interviewId) {
@@ -37,7 +42,8 @@ public class QuestionService {
     @Transactional
     public Question update(Long id, QuestionUpdateRequest request) {
         Question question = findById(id);
-        question.update(request.content(), request.answer(), request.rating());
+        Category category = categoryService.findById(request.categoryId());
+        question.update(category, request.content(), request.answer(), request.rating());
         return question;
     }
 
