@@ -10,6 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import com.dkb.interview_loop_app.application.InvalidSortPropertyException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import com.dkb.interview_loop_app.question.QuestionNotFoundException;
 import java.util.LinkedHashMap;
@@ -78,6 +79,19 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleCategoryNotFound(CategoryNotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
+    // @RequestParam, @PathVariable 검증 실패 (예: minCount=0)
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ProblemDetail handleParameterValidation(HandlerMethodValidationException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, "입력값이 올바르지 않습니다.");
 
+        Map<String, String> errors = new LinkedHashMap<>();
+        e.getParameterValidationResults().forEach(result -> errors.put(
+                result.getMethodParameter().getParameterName(),
+                result.getResolvableErrors().get(0).getDefaultMessage()));
+        problem.setProperty("errors", errors);
+
+        return problem;
+    }
 
 }

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "interview-loop-app",
-    "description": "지원 내역·면접 기록·카테고리·질문 기록 API 테스트. 위에서부터 순서대로 실행한다 (컬렉션 Run 가능). 응답의 id를 applicationId, interviewId, builtInCategoryId, customCategoryId, questionId 변수에 자동 저장한다. [400] 항목은 입력값 검증 테스트. 서버 시작 시 기본 카테고리가 자동으로 들어가 있어야 한다.",
+    "description": "지원 내역·면접 기록·카테고리·질문 기록·반복 질문 API 테스트. 위에서부터 순서대로 실행한다 (컬렉션 Run 가능). 응답의 id를 applicationId, interviewId, builtInCategoryId, customCategoryId, questionId 변수에 자동 저장한다. [400] 항목은 입력값 검증 테스트. 서버 시작 시 기본 카테고리가 자동으로 들어가 있어야 한다.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -974,7 +974,85 @@
       }
     },
     {
-      "name": "34. [400] 질문 기록 등록 - 질문 공백, 평가 6점, 카테고리 없음",
+      "name": "34. 반복 질문 목록 - 직무, 1번 이상 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "const row = body.find(r => r.categoryId == pm.collectionVariables.get('customCategoryId'));",
+              "pm.test('방금 등록한 질문의 카테고리가 집계됨', () => { pm.expect(row).to.exist; pm.expect(row.questionCount).to.eql(1); pm.expect(row.companyCount).to.eql(1); pm.expect(row.averageRating).to.eql(2); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/repeated-questions?type=JOB&minCount=1"
+      }
+    },
+    {
+      "name": "35. 반복 질문 상세 - 카테고리의 질문과 회사 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('질문 1개, 회사 이름 포함', () => { pm.expect(body).to.have.length(1); pm.expect(body[0].companyName).to.be.a('string'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/repeated-questions/{{customCategoryId}}"
+      }
+    },
+    {
+      "name": "36. [400] 반복 질문 목록 - minCount 0",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('minCount 에러', () => pm.expect(pm.response.json().errors).to.have.property('minCount'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/repeated-questions?minCount=0"
+      }
+    },
+    {
+      "name": "37. 없는 카테고리의 반복 질문 (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/repeated-questions/999999"
+      }
+    },
+    {
+      "name": "38. [400] 질문 기록 등록 - 질문 공백, 평가 6점, 카테고리 없음",
       "event": [
         {
           "listen": "test",
@@ -1009,7 +1087,7 @@
       }
     },
     {
-      "name": "35. 질문 기록 수정 (200)",
+      "name": "39. 질문 기록 수정 (200)",
       "event": [
         {
           "listen": "test",
@@ -1043,7 +1121,7 @@
       }
     },
     {
-      "name": "36. 없는 면접에 질문 등록 (404)",
+      "name": "40. 없는 면접에 질문 등록 (404)",
       "event": [
         {
           "listen": "test",
@@ -1076,7 +1154,7 @@
       }
     },
     {
-      "name": "37. 질문 기록 삭제 (200)",
+      "name": "41. 질문 기록 삭제 (200)",
       "event": [
         {
           "listen": "test",
@@ -1094,7 +1172,7 @@
       }
     },
     {
-      "name": "38. 삭제한 질문 다시 조회 (404)",
+      "name": "42. 삭제한 질문 다시 조회 (404)",
       "event": [
         {
           "listen": "test",
@@ -1112,7 +1190,7 @@
       }
     },
     {
-      "name": "39. 사용자 카테고리 이름 수정 (200)",
+      "name": "43. 사용자 카테고리 이름 수정 (200)",
       "event": [
         {
           "listen": "test",
@@ -1145,7 +1223,7 @@
       }
     },
     {
-      "name": "40. 사용자 카테고리 삭제 - 쓰는 질문 없음 (200)",
+      "name": "44. 사용자 카테고리 삭제 - 쓰는 질문 없음 (200)",
       "event": [
         {
           "listen": "test",
@@ -1163,7 +1241,7 @@
       }
     },
     {
-      "name": "41. 다른 지원 내역 id로 면접 조회 (404)",
+      "name": "45. 다른 지원 내역 id로 면접 조회 (404)",
       "event": [
         {
           "listen": "test",
@@ -1181,7 +1259,7 @@
       }
     },
     {
-      "name": "42. 면접 기록 삭제 (200)",
+      "name": "46. 면접 기록 삭제 (200)",
       "event": [
         {
           "listen": "test",
@@ -1199,7 +1277,7 @@
       }
     },
     {
-      "name": "43. 삭제한 면접 다시 조회 (404)",
+      "name": "47. 삭제한 면접 다시 조회 (404)",
       "event": [
         {
           "listen": "test",
@@ -1217,7 +1295,7 @@
       }
     },
     {
-      "name": "44. 삭제 (200)",
+      "name": "48. 삭제 (200)",
       "event": [
         {
           "listen": "test",
@@ -1235,7 +1313,7 @@
       }
     },
     {
-      "name": "45. 삭제한 id 다시 조회 (404)",
+      "name": "49. 삭제한 id 다시 조회 (404)",
       "event": [
         {
           "listen": "test",
