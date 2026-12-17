@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>10 질문 추가·수정 · interview-loop</title>
+<style>
+/* ===== Tokens (docs/design/tokens.md v1) — identical block in every screen file ===== */
+:root{
+  --color-primary:#415F91;--color-on-primary:#FFFFFF;--color-primary-container:#D6E3FF;--color-on-primary-container:#284777;
+  --color-secondary:#565F71;--color-on-secondary:#FFFFFF;--color-secondary-container:#DAE2F9;--color-on-secondary-container:#3E4759;
+  --color-tertiary:#705575;--color-on-tertiary:#FFFFFF;--color-tertiary-container:#FAD8FD;--color-on-tertiary-container:#573E5C;
+  --color-error:#BA1A1A;--color-on-error:#FFFFFF;--color-error-container:#FFDAD6;--color-on-error-container:#93000A;
+  --color-surface:#F9F9FF;--color-on-surface:#191C20;--color-on-surface-variant:#44474E;
+  --color-surface-container-lowest:#FFFFFF;--color-surface-container-low:#F3F3FA;--color-surface-container:#EDEDF4;--color-surface-container-high:#E7E8EE;--color-surface-container-highest:#E2E2E9;
+  --color-outline:#74777F;--color-outline-variant:#C4C6D0;
+  --color-inverse-surface:#2E3036;--color-inverse-on-surface:#F0F0F7;--color-inverse-primary:#AAC7FF;
+  --color-result-in-progress:#D6E3FF;--color-on-result-in-progress:#284777;
+  --color-result-passed:#CDEDA3;--color-on-result-passed:#354E16;
+  --color-result-rejected:#FFDAD6;--color-on-result-rejected:#93000A;
+  --color-result-withdrawn:#E2E2E9;--color-on-result-withdrawn:#44474E;
+  --color-success:#4C662B;
+  --font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --type-headline-small-size:24px;--type-headline-small-line:32px;
+  --type-title-large-size:22px;--type-title-large-line:28px;
+  --type-title-medium-size:16px;--type-title-medium-line:24px;
+  --type-title-small-size:14px;--type-title-small-line:20px;
+  --type-body-large-size:16px;--type-body-large-line:24px;
+  --type-body-medium-size:14px;--type-body-medium-line:20px;
+  --type-body-small-size:12px;--type-body-small-line:16px;
+  --type-label-large-size:14px;--type-label-large-line:20px;
+  --type-label-medium-size:12px;--type-label-medium-line:16px;
+  --space-xxs:2px;--space-xs:4px;--space-sm:8px;--space-md:12px;--space-lg:16px;--space-xl:24px;--space-xxl:32px;
+  --shape-extra-small:4px;--shape-small:8px;--shape-medium:12px;--shape-large:16px;--shape-extra-large:28px;--shape-full:9999px;
+}
+.dark{
+  --color-primary:#AAC7FF;--color-on-primary:#0A305F;--color-primary-container:#284777;--color-on-primary-container:#D6E3FF;
+  --color-secondary:#BEC6DC;--color-on-secondary:#283141;--color-secondary-container:#3E4759;--color-on-secondary-container:#DAE2F9;
+  --color-tertiary:#DDBCE0;--color-on-tertiary:#3F2844;--color-tertiary-container:#573E5C;--color-on-tertiary-container:#FAD8FD;
+  --color-error:#FFB4AB;--color-on-error:#690005;--color-error-container:#93000A;--color-on-error-container:#FFDAD6;
+  --color-surface:#111318;--color-on-surface:#E2E2E9;--color-on-surface-variant:#C4C6D0;
+  --color-surface-container-lowest:#0C0E13;--color-surface-container-low:#191C20;--color-surface-container:#1D2024;--color-surface-container-high:#282A2F;--color-surface-container-highest:#33353A;
+  --color-outline:#8E9099;--color-outline-variant:#44474E;
+  --color-inverse-surface:#E2E2E9;--color-inverse-on-surface:#2E3036;--color-inverse-primary:#415F91;
+  --color-result-in-progress:#284777;--color-on-result-in-progress:#D6E3FF;
+  --color-result-passed:#354E16;--color-on-result-passed:#CDEDA3;
+  --color-result-rejected:#93000A;--color-on-result-rejected:#FFDAD6;
+  --color-result-withdrawn:#33353A;--color-on-result-withdrawn:#C4C6D0;
+  --color-success:#B1D18A;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#D5D6DB;font-family:var(--font-family);color:#1b1b1f}
+h1.board-title{font:600 20px/28px var(--font-family);margin:0 0 4px}
+p.board-desc{font:400 13px/20px var(--font-family);margin:0 0 16px;max-width:1100px}
+.toggle{font:500 13px var(--font-family);display:inline-flex;gap:6px;align-items:center;margin-bottom:20px}
+#show-targets:checked ~ .board [data-tap]{outline:2px dashed #D0006F;outline-offset:-2px}
+.board{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.state{width:360px;display:flex;flex-direction:column;gap:8px}
+.state-label{font:600 14px/20px var(--font-family)}
+.state-note{font:400 12px/18px var(--font-family);color:#333}
+.frame{width:360px;height:800px;position:relative;overflow:hidden;border-radius:20px;box-shadow:0 0 0 1px #9a9aa2;background:var(--color-surface);color:var(--color-on-surface);display:flex;flex-direction:column;font-family:var(--font-family)}
+.statusbar{height:24px;flex:none;padding:0 var(--space-lg);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;color:var(--color-on-surface-variant)}
+.appbar{height:64px;flex:none;display:flex;align-items:center;padding:0 var(--space-xs)}
+.appbar .title{flex:1;min-width:0;font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500;padding:0 var(--space-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .icon-btn + .title{padding-left:var(--space-xs)}
+.content{flex:1;min-height:0;overflow:hidden;position:relative}
+svg.i{width:24px;height:24px;fill:currentColor;flex:none}
+.icon-btn{width:48px;height:48px;flex:none;border-radius:var(--shape-full);display:inline-flex;align-items:center;justify-content:center;color:var(--color-on-surface-variant);background:none;border:0;padding:0}
+.icon-btn.on-surface{color:var(--color-on-surface)}
+.chip{height:32px;flex:none;display:inline-flex;align-items:center;gap:var(--space-xs);padding:0 var(--space-md);border:1px solid var(--color-outline);border-radius:var(--shape-small);background:transparent;font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;color:var(--color-on-surface-variant);white-space:nowrap}
+.chip.on{background:var(--color-secondary-container);color:var(--color-on-secondary-container);border-color:transparent;padding-left:var(--space-sm)}
+.chip.add{color:var(--color-primary);padding-left:var(--space-sm)}
+.chip svg{width:18px;height:18px;fill:currentColor}
+.row{display:flex;align-items:center;gap:var(--space-sm)}
+.grow{flex:1;min-width:0}
+.t-title-m{font-size:var(--type-title-medium-size);line-height:var(--type-title-medium-line);font-weight:600}
+.t-title-s{font-size:var(--type-title-small-size);line-height:var(--type-title-small-line);font-weight:500}
+.t-body-l{font-size:var(--type-body-large-size);line-height:var(--type-body-large-line)}
+.t-body-m{font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line)}
+.t-body-s{font-size:var(--type-body-small-size);line-height:var(--type-body-small-line)}
+.var{color:var(--color-on-surface-variant)}
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);padding:0 var(--space-xl);border-radius:var(--shape-full);border:0;font-family:inherit;font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;white-space:nowrap;flex:none}
+.btn svg{width:18px;height:18px;fill:currentColor}
+.btn.icon-lead{padding-left:var(--space-lg)}
+.btn-text{background:transparent;color:var(--color-primary);padding:0 var(--space-md)}
+.btn-text.danger{color:var(--color-error)}
+.btn-text.disabled{color:color-mix(in srgb,var(--color-on-surface) 38%,transparent)}
+.skel{background:var(--color-surface-container-high);border-radius:var(--shape-extra-small);display:block}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:5}
+.dialog{position:absolute;left:var(--space-xl);right:var(--space-xl);top:50%;transform:translateY(-50%);z-index:6;background:var(--color-surface-container-high);border-radius:var(--shape-extra-large);padding:var(--space-xl)}
+.dialog .d-title{font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500;margin-bottom:var(--space-md)}
+.dialog .d-actions{display:flex;justify-content:flex-end;gap:var(--space-sm);margin-top:var(--space-xl)}
+.snackbar{position:absolute;left:var(--space-lg);right:var(--space-lg);bottom:var(--space-lg);z-index:4;min-height:48px;display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-md) var(--space-sm) var(--space-md) var(--space-lg);border-radius:var(--shape-extra-small);background:var(--color-inverse-surface);color:var(--color-inverse-on-surface);font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line)}
+.tf{position:relative;border:1px solid var(--color-outline);border-radius:var(--shape-extra-small);min-height:56px;padding:var(--space-lg);font-size:var(--type-body-large-size);line-height:var(--type-body-large-line);color:var(--color-on-surface)}
+.tf .lbl{position:absolute;top:-9px;left:var(--space-md);padding:0 var(--space-xs);background:var(--tf-bg,var(--color-surface));font-size:var(--type-body-small-size);line-height:var(--type-body-small-line);color:var(--color-on-surface-variant)}
+.tf.focus{border:2px solid var(--color-primary);padding:15px}
+.tf.focus .lbl{color:var(--color-primary)}
+.tf.err{border:2px solid var(--color-error);padding:15px}
+.tf.err .lbl{color:var(--color-error)}
+.tf .ph{color:var(--color-on-surface-variant)}
+.helper{display:flex;justify-content:space-between;gap:var(--space-sm);padding:var(--space-xs) var(--space-lg) 0;font-size:var(--type-body-small-size);line-height:var(--type-body-small-line);color:var(--color-on-surface-variant)}
+.helper.err{color:var(--color-error)}
+.helper .cnt{margin-left:auto;flex:none}
+.seg{display:flex;height:40px;border:1px solid var(--color-outline);border-radius:var(--shape-full);overflow:hidden}
+.seg > div{flex:1;display:flex;align-items:center;justify-content:center;gap:var(--space-xs);border-left:1px solid var(--color-outline);font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;color:var(--color-on-surface);white-space:nowrap}
+.seg > div:first-child{border-left:0}
+.seg > div.on{background:var(--color-secondary-container);color:var(--color-on-secondary-container)}
+.seg svg{width:18px;height:18px;fill:currentColor}
+.seg.err{border-color:var(--color-error)}
+.seg.err > div{border-left-color:var(--color-error)}
+.seg.err > div:first-child{border-left:0}
+
+/* ===== Screen-specific (10) ===== */
+.ctx{padding:0 var(--space-lg) var(--space-md)}
+.form{display:flex;flex-direction:column;gap:var(--space-xl);padding:var(--space-sm) var(--space-lg) var(--space-xl)}
+.field-label{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-sm);margin-bottom:var(--space-sm)}
+.field-label .sel{font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line);font-weight:500;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:var(--space-sm);margin-top:var(--space-md)}
+.group-cap{width:100%;font-size:var(--type-body-small-size);line-height:var(--type-body-small-line);color:var(--color-on-surface-variant);margin-top:var(--space-xs)}
+.hint-box{margin-top:var(--space-md);padding:var(--space-md);border-radius:var(--shape-small);background:var(--color-surface-container-highest);color:var(--color-on-surface-variant);font-size:var(--type-body-small-size);line-height:var(--type-body-small-line)}
+.cat-err{margin-top:var(--space-md);display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-sm) var(--space-sm) var(--space-sm) var(--space-md);border-radius:var(--shape-small);background:var(--color-surface-container-highest)}
+.scroll-up{margin-top:-120px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+  <symbol id="i-error" viewBox="0 0 24 24"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></symbol>
+</svg>
+
+<h1 class="board-title">10 질문 추가·수정 (Question create/edit form)</h1>
+<p class="board-desc">Full-screen dialog pushed from 07 (FAB "질문 추가") or 09 (edit / "답변 쓰기"). Fields: 질문 * (≤500) → 카테고리 * (대분류 SegmentedButton → 소분류 ChoiceChips, built-in first then user-created, "카테고리 추가" chip) → 내 답변 (≤3000) → 자기 평가 * (1–5). Single primary action: "저장" in the app bar. API: <code>POST /interviews/{interviewId}/questions</code>, <code>PUT /questions/{id}</code>, <code>GET /categories</code>, <code>POST /categories</code>.</p>
+<input type="checkbox" id="show-targets"><label class="toggle" for="show-targets">터치 영역 표시 (48dp 대상 요소에 점선)</label>
+
+<div class="board">
+
+<!-- ========== 1. CREATE: EMPTY ========== -->
+<div class="state">
+  <div class="state-label">1. 추가: 빈 폼 (대분류 미선택)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">질문 추가</div>
+      <span class="btn btn-text" data-tap style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var ellipsis">새벽소프트 · 2차 면접 · 대면 · 2026.12.14 (월)</div>
+      <div class="form">
+        <div>
+          <div class="tf focus"><span class="lbl">질문 *</span><span class="ph">받은 질문을 적어 주세요</span></div>
+          <div class="helper"><span class="cnt">0 / 500</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">카테고리 *</span><span class="sel var">선택 안 함</span></div>
+          <div class="seg" role="radiogroup" aria-label="대분류">
+            <div data-tap>인성 질문</div><div data-tap>직무 질문</div><div data-tap>기타 질문</div>
+          </div>
+          <div class="hint-box">대분류를 고르면 세부 카테고리가 나와요.</div>
+        </div>
+        <div>
+          <div class="tf" style="min-height:120px"><span class="lbl">내 답변</span><span class="ph">기억나는 만큼 적어 두세요 (나중에 써도 돼요)</span></div>
+          <div class="helper"><span>면접에서 실제로 한 답변</span><span class="cnt">0 / 3000</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">자기 평가 *</span><span class="sel var">선택 안 함</span></div>
+          <div class="seg" role="radiogroup" aria-label="자기 평가">
+            <div data-tap aria-label="1점, 매우 불만족">1</div><div data-tap aria-label="2점, 불만족">2</div><div data-tap aria-label="3점, 보통">3</div><div data-tap aria-label="4점, 만족">4</div><div data-tap aria-label="5점, 매우 만족">5</div>
+          </div>
+          <div class="helper" style="padding-left:var(--space-xs);padding-right:var(--space-xs)"><span>1 매우 불만족</span><span>5 매우 만족</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">No 대분류 is preselected in create mode (avoids silently mis-filed questions). Question field autofocuses; keyboard opens. Categories (<code>GET /categories</code>, all types in one call) load in the background when the form opens.</div>
+</div>
+
+<!-- ========== 2. CREATE: CATEGORY CHOSEN ========== -->
+<div class="state">
+  <div class="state-label">2. 입력 중: 직무 질문 → 문제 해결 사례</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">질문 추가</div>
+      <span class="btn btn-text" data-tap style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var ellipsis">새벽소프트 · 2차 면접 · 대면 · 2026.12.14 (월)</div>
+      <div class="form">
+        <div>
+          <div class="tf"><span class="lbl">질문 *</span>트래픽이 갑자기 10배로 늘면 어떤 순서로 대응하시겠어요?</div>
+          <div class="helper"><span class="cnt">31 / 500</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">카테고리 *</span><span class="sel">직무 질문 › 문제 해결 사례</span></div>
+          <div class="seg" role="radiogroup" aria-label="대분류">
+            <div data-tap>인성 질문</div><div class="on" data-tap><svg><use href="#i-check"/></svg>직무 질문</div><div data-tap>기타 질문</div>
+          </div>
+          <div class="chips" role="radiogroup" aria-label="직무 질문 카테고리">
+            <span class="chip" data-tap>직무 이해</span>
+            <span class="chip" data-tap>경력·프로젝트 경험</span>
+            <span class="chip" data-tap>전문 지식</span>
+            <span class="chip on" data-tap><svg><use href="#i-check"/></svg>문제 해결 사례</span>
+            <span class="chip" data-tap>성과·기여</span>
+            <span class="chip" data-tap>업무 방식</span>
+            <span class="group-cap">직접 추가한 카테고리</span>
+            <span class="chip" data-tap>시스템 설계</span>
+            <span class="chip add" data-tap><svg><use href="#i-add"/></svg>카테고리 추가</span>
+          </div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">자기 평가 *</span><span class="sel">2 · 불만족</span></div>
+          <div class="seg" role="radiogroup" aria-label="자기 평가">
+            <div data-tap>1</div><div class="on" data-tap><svg><use href="#i-check"/></svg>2</div><div data-tap>3</div><div data-tap>4</div><div data-tap>5</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">The 내 답변 field (between 카테고리 and 자기 평가, as in frame 1) is left out of this frame to save space. Built-in chips in server order, then caption "직접 추가한 카테고리" + user chips (caption hidden when there are none), then the "카테고리 추가" chip last. Switching 대분류 clears the 소분류 selection if it belonged to the old type.</div>
+</div>
+
+<!-- ========== 3. ADD CATEGORY DIALOG ========== -->
+<div class="state">
+  <div class="state-label">3. 카테고리 추가 대화상자</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface"><svg class="i"><use href="#i-close"/></svg></span><div class="title">질문 추가</div><span class="btn btn-text">저장</span></div>
+    <div class="ctx t-body-s var ellipsis">새벽소프트 · 2차 면접 · 대면 · 2026.12.14 (월)</div>
+    <div class="scrim"></div>
+    <div class="dialog" role="dialog" aria-label="카테고리 추가" style="top:220px;transform:none;--tf-bg:var(--color-surface-container-high)">
+      <div class="d-title">카테고리 추가</div>
+      <div class="t-body-m var" style="margin-bottom:var(--space-lg)">‘직무 질문’ 아래에 새 카테고리를 만들어요.</div>
+      <div class="tf focus"><span class="lbl">카테고리 이름</span>트러블슈팅</div>
+      <div class="helper"><span>추가하면 바로 선택돼요</span><span class="cnt">5 / 30</span></div>
+      <div class="d-actions"><span class="btn btn-text" data-tap>취소</span><span class="btn btn-text" data-tap>추가</span></div>
+    </div>
+  </div>
+  <div class="state-note">Dialog positioned above the keyboard (Flutter: AlertDialog respects viewInsets). "추가" disabled while the trimmed name is empty; shows a 24dp progress indicator while <code>POST /categories {type, name}</code> runs. Success: close, append the new chip to "직접 추가한 카테고리", select it, announce "‘트러블슈팅’ 카테고리를 추가하고 선택했어요".</div>
+</div>
+
+<!-- ========== 4. DUPLICATE (409) ========== -->
+<div class="state">
+  <div class="state-label">4. 이름 중복 (사전 확인 또는 409)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface"><svg class="i"><use href="#i-close"/></svg></span><div class="title">질문 추가</div><span class="btn btn-text">저장</span></div>
+    <div class="ctx t-body-s var ellipsis">새벽소프트 · 2차 면접 · 대면 · 2026.12.14 (월)</div>
+    <div class="scrim"></div>
+    <div class="dialog" role="dialog" aria-label="카테고리 추가" style="top:220px;transform:none;--tf-bg:var(--color-surface-container-high)">
+      <div class="d-title">카테고리 추가</div>
+      <div class="t-body-m var" style="margin-bottom:var(--space-lg)">‘직무 질문’ 아래에 새 카테고리를 만들어요.</div>
+      <div class="tf err"><span class="lbl">카테고리 이름</span>성과·기여</div>
+      <div class="helper err" role="alert"><span>‘성과·기여’ 카테고리가 이미 있어요.</span><span class="cnt">5 / 30</span></div>
+      <div class="d-actions"><span class="btn btn-text" data-tap>취소</span><span class="btn btn-text" data-tap>기존 카테고리 선택</span></div>
+    </div>
+  </div>
+  <div class="state-note">Checked client-side against the loaded list (same type, trimmed, exact match) before calling the API; the server 409 is handled the same way (reload <code>GET /categories</code>, then show this). The confirm action becomes "기존 카테고리 선택" → closes and selects the existing chip. Editing the name restores "추가".</div>
+</div>
+
+<!-- ========== 5. VALIDATION ========== -->
+<div class="state">
+  <div class="state-label">5. 저장 시 검증 오류</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">질문 추가</div>
+      <span class="btn btn-text" data-tap style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var ellipsis">다솜커머스 · 2차 면접 · 대면 · 2026.12.03 (목)</div>
+      <div class="form">
+        <div>
+          <div class="tf"><span class="lbl">질문 *</span>이직하려는 이유가 무엇인가요?</div>
+          <div class="helper"><span class="cnt">17 / 500</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s" style="color:var(--color-error)">카테고리 *</span><span class="sel var">선택 안 함</span></div>
+          <div class="seg" role="radiogroup" aria-label="대분류">
+            <div data-tap>인성 질문</div><div data-tap>직무 질문</div><div data-tap>기타 질문</div>
+          </div>
+          <div class="helper err" style="padding-left:var(--space-xs)"><span>카테고리를 선택하세요.</span></div>
+        </div>
+        <div>
+          <div class="tf err" style="min-height:96px"><span class="lbl">내 답변</span>…회사가 지향하는 방향과 제 커리어 목표가 맞지 않았고, 이번에 지원한 결제 도메인에서 더 깊이 있게 일하고 싶다고 말했습니다.</div>
+          <div class="helper err"><span>답변은 3000자 이하로 입력하세요.</span><span class="cnt">3,042 / 3000</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s" style="color:var(--color-error)">자기 평가 *</span><span class="sel var">선택 안 함</span></div>
+          <div class="seg err" role="radiogroup" aria-label="자기 평가">
+            <div data-tap>1</div><div data-tap>2</div><div data-tap>3</div><div data-tap>4</div><div data-tap>5</div>
+          </div>
+          <div class="helper err" style="padding-left:var(--space-xs)"><span>자기 평가를 선택하세요.</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="snackbar" role="alert"><span class="grow">확인이 필요한 항목이 3개 있어요.</span></div>
+  </div>
+  <div class="state-note">Text fields do not hard-block typing past the limit (so pasted text isn't cut silently); the counter turns error and 저장 is rejected. Error copy = server messages, so client and 400 <code>errors</code> look identical. Focus + scroll to the first invalid field (here 카테고리).</div>
+</div>
+
+<!-- ========== 6. EDIT ========== -->
+<div class="state">
+  <div class="state-label">6. 수정 (기존 값 채움)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">질문 수정</div>
+      <span class="btn btn-text" data-tap style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var ellipsis">새벽소프트 · 2차 면접 · 대면 · 2026.12.14 (월)</div>
+      <div class="form">
+        <div>
+          <div class="tf"><span class="lbl">질문 *</span>지금 회사를 떠나려는 가장 큰 이유가 뭔가요?</div>
+          <div class="helper"><span class="cnt">22 / 500</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">카테고리 *</span><span class="sel">인성 질문 › 이직 사유</span></div>
+          <div class="seg" role="radiogroup" aria-label="대분류">
+            <div class="on" data-tap><svg><use href="#i-check"/></svg>인성 질문</div><div data-tap>직무 질문</div><div data-tap>기타 질문</div>
+          </div>
+          <div class="chips" role="radiogroup" aria-label="인성 질문 카테고리">
+            <span class="chip" data-tap>자기소개</span>
+            <span class="chip" data-tap>지원 동기</span>
+            <span class="chip" data-tap>성격·장단점</span>
+            <span class="chip" data-tap>협업·갈등</span>
+            <span class="chip" data-tap>실패·극복 경험</span>
+            <span class="chip" data-tap>가치관·커리어 목표</span>
+            <span class="chip on" data-tap><svg><use href="#i-check"/></svg>이직 사유</span>
+            <span class="chip add" data-tap><svg><use href="#i-add"/></svg>카테고리 추가</span>
+          </div>
+        </div>
+        <div>
+          <div class="tf focus" style="min-height:120px"><span class="lbl">내 답변</span>성장할 수 있는 환경을 찾고 싶다고 답했는데, 구체적인 근거 없이 추상적으로 말했습니다.</div>
+          <div class="helper"><span>면접에서 실제로 한 답변</span><span class="cnt">48 / 3000</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">Prefilled from the Question: 대분류 = <code>questionType</code>, chip = <code>categoryId</code>, rating segment (below the fold). No user categories in 인성 → caption hidden. "답변 쓰기" from 09 opens this with the answer field focused (as shown). <code>PUT /questions/{id}</code> sends all four fields.</div>
+</div>
+
+<!-- ========== 7. CATEGORY LOAD ERROR ========== -->
+<div class="state">
+  <div class="state-label">7. 카테고리 불러오기 실패 / 로딩</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">질문 추가</div>
+      <span class="btn btn-text" data-tap style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var ellipsis">새벽소프트 · 2차 면접 · 대면 · 2026.12.14 (월)</div>
+      <div class="form">
+        <div>
+          <div class="tf"><span class="lbl">질문 *</span>Redis를 캐시로 쓸 때 데이터 정합성은 어떻게 맞추나요?</div>
+          <div class="helper"><span class="cnt">33 / 500</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">카테고리 *</span><span class="sel var">선택 안 함</span></div>
+          <div class="seg" role="radiogroup" aria-label="대분류">
+            <div data-tap>인성 질문</div><div class="on" data-tap><svg><use href="#i-check"/></svg>직무 질문</div><div data-tap>기타 질문</div>
+          </div>
+          <div class="cat-err" role="alert">
+            <svg class="i" style="color:var(--color-error);width:20px;height:20px"><use href="#i-error"/></svg>
+            <span class="grow t-body-m var">카테고리를 불러오지 못했어요</span>
+            <span class="btn btn-text icon-lead" data-tap><svg><use href="#i-refresh"/></svg>다시 시도</span>
+          </div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">로딩 중일 때</span></div>
+          <div class="chips" aria-busy="true">
+            <span class="skel" style="width:72px;height:32px;border-radius:8px"></span><span class="skel" style="width:120px;height:32px;border-radius:8px"></span><span class="skel" style="width:84px;height:32px;border-radius:8px"></span><span class="skel" style="width:100px;height:32px;border-radius:8px"></span><span class="skel" style="width:64px;height:32px;border-radius:8px"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">Only the chip area is affected; the rest of the form stays usable and typed text is kept. The 3rd block here is an illustration of the loading skeleton (it replaces the chip area, it is not a separate field). 대분류 segments work without the list (they are a fixed enum).</div>
+</div>
+
+<!-- ========== 8. DISCARD ========== -->
+<div class="state">
+  <div class="state-label">8. 작성 취소 확인</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface"><svg class="i"><use href="#i-close"/></svg></span><div class="title">질문 추가</div><span class="btn btn-text">저장</span></div>
+    <div class="form"><div class="tf"><span class="lbl">질문 *</span>트래픽이 갑자기 10배로 늘면 어떤 순서로 대응하시겠어요?</div></div>
+    <div class="scrim"></div>
+    <div class="dialog" role="alertdialog">
+      <div class="d-title">작성한 내용을 버릴까요?</div>
+      <div class="t-body-m var">저장하지 않은 내용은 사라져요.</div>
+      <div class="d-actions"><span class="btn btn-text" data-tap>계속 작성</span><span class="btn btn-text danger" data-tap>버리기</span></div>
+    </div>
+  </div>
+  <div class="state-note">Close (X) or system back when the form is dirty. Edit mode copy: "수정한 내용을 버릴까요?" / "계속 수정". A category created via "카테고리 추가" is already saved on the server and stays even if the question is discarded.</div>
+</div>
+
+<!-- ========== 9. DARK ========== -->
+<div class="state">
+  <div class="state-label">9. 다크 테마 (기타 질문)</div>
+  <div class="frame dark">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">질문 추가</div>
+      <span class="btn btn-text" style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var ellipsis">새벽소프트 · 2차 면접 · 대면 · 2026.12.14 (월)</div>
+      <div class="form" style="--tf-bg:var(--color-surface)">
+        <div>
+          <div class="tf"><span class="lbl">질문 *</span>입사하면 언제부터 출근할 수 있나요?</div>
+          <div class="helper"><span class="cnt">18 / 500</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">카테고리 *</span><span class="sel">기타 질문 › 근무 조건·입사 가능일</span></div>
+          <div class="seg" role="radiogroup" aria-label="대분류">
+            <div>인성 질문</div><div>직무 질문</div><div class="on"><svg><use href="#i-check"/></svg>기타 질문</div>
+          </div>
+          <div class="chips">
+            <span class="chip">처우·연봉</span>
+            <span class="chip on"><svg><use href="#i-check"/></svg>근무 조건·입사 가능일</span>
+            <span class="chip">회사·산업 관심</span>
+            <span class="chip">역질문</span>
+            <span class="chip add"><svg><use href="#i-add"/></svg>카테고리 추가</span>
+          </div>
+        </div>
+        <div>
+          <div class="tf" style="min-height:96px"><span class="lbl">내 답변</span>현 회사 인수인계 기간을 고려해 한 달 뒤부터 가능하다고 답했습니다.</div>
+          <div class="helper"><span>면접에서 실제로 한 답변</span><span class="cnt">36 / 3000</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">자기 평가 *</span><span class="sel">3 · 보통</span></div>
+          <div class="seg">
+            <div>1</div><div>2</div><div class="on"><svg><use href="#i-check"/></svg>3</div><div>4</div><div>5</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">Dark tokens. Selected chip/segment = secondaryContainer / onSecondaryContainer; "카테고리 추가" chip text = primary.</div>
+</div>
+
+</div>
+</body>
+</html>

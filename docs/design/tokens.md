@@ -227,4 +227,6 @@ Scrim behind sheet/dialog: black at 32 % (Flutter default barrier). Mockups appr
 | error state | `Icons.error_outline` |
 | retry | `Icons.refresh` |
 | prev / next question | `Icons.chevron_left` / `Icons.chevron_right` |
-| empty list | `Icons.inbox_outlined` (04), `Icons.forum_outlined` (11), `Icons.flag_outlined` (13) |
+| empty list | `Icons.inbox_outlined` (04), `Icons.forum_outlined` (05/07 inline, 11, 12), `Icons.flag_outlined` (13) |
+| question category (display chip in 09) | `Icons.category_outlined` (added 2026-12-17, batch 2) |
+| close (full-screen dialog) | `Icons.close` |

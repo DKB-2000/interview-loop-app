@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>07 면접 상세 · interview-loop</title>
+<style>
+/* ===== Tokens (docs/design/tokens.md v1) — identical block in every screen file ===== */
+:root{
+  --color-primary:#415F91;--color-on-primary:#FFFFFF;--color-primary-container:#D6E3FF;--color-on-primary-container:#284777;
+  --color-secondary:#565F71;--color-on-secondary:#FFFFFF;--color-secondary-container:#DAE2F9;--color-on-secondary-container:#3E4759;
+  --color-tertiary:#705575;--color-on-tertiary:#FFFFFF;--color-tertiary-container:#FAD8FD;--color-on-tertiary-container:#573E5C;
+  --color-error:#BA1A1A;--color-on-error:#FFFFFF;--color-error-container:#FFDAD6;--color-on-error-container:#93000A;
+  --color-surface:#F9F9FF;--color-on-surface:#191C20;--color-on-surface-variant:#44474E;
+  --color-surface-container-lowest:#FFFFFF;--color-surface-container-low:#F3F3FA;--color-surface-container:#EDEDF4;--color-surface-container-high:#E7E8EE;--color-surface-container-highest:#E2E2E9;
+  --color-outline:#74777F;--color-outline-variant:#C4C6D0;
+  --color-inverse-surface:#2E3036;--color-inverse-on-surface:#F0F0F7;--color-inverse-primary:#AAC7FF;
+  --color-result-in-progress:#D6E3FF;--color-on-result-in-progress:#284777;
+  --color-result-passed:#CDEDA3;--color-on-result-passed:#354E16;
+  --color-result-rejected:#FFDAD6;--color-on-result-rejected:#93000A;
+  --color-result-withdrawn:#E2E2E9;--color-on-result-withdrawn:#44474E;
+  --color-success:#4C662B;
+  --font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --type-headline-small-size:24px;--type-headline-small-line:32px;
+  --type-title-large-size:22px;--type-title-large-line:28px;
+  --type-title-medium-size:16px;--type-title-medium-line:24px;
+  --type-title-small-size:14px;--type-title-small-line:20px;
+  --type-body-large-size:16px;--type-body-large-line:24px;
+  --type-body-medium-size:14px;--type-body-medium-line:20px;
+  --type-body-small-size:12px;--type-body-small-line:16px;
+  --type-label-large-size:14px;--type-label-large-line:20px;
+  --type-label-medium-size:12px;--type-label-medium-line:16px;
+  --space-xxs:2px;--space-xs:4px;--space-sm:8px;--space-md:12px;--space-lg:16px;--space-xl:24px;--space-xxl:32px;
+  --shape-extra-small:4px;--shape-small:8px;--shape-medium:12px;--shape-large:16px;--shape-extra-large:28px;--shape-full:9999px;
+}
+.dark{
+  --color-primary:#AAC7FF;--color-on-primary:#0A305F;--color-primary-container:#284777;--color-on-primary-container:#D6E3FF;
+  --color-secondary:#BEC6DC;--color-on-secondary:#283141;--color-secondary-container:#3E4759;--color-on-secondary-container:#DAE2F9;
+  --color-tertiary:#DDBCE0;--color-on-tertiary:#3F2844;--color-tertiary-container:#573E5C;--color-on-tertiary-container:#FAD8FD;
+  --color-error:#FFB4AB;--color-on-error:#690005;--color-error-container:#93000A;--color-on-error-container:#FFDAD6;
+  --color-surface:#111318;--color-on-surface:#E2E2E9;--color-on-surface-variant:#C4C6D0;
+  --color-surface-container-lowest:#0C0E13;--color-surface-container-low:#191C20;--color-surface-container:#1D2024;--color-surface-container-high:#282A2F;--color-surface-container-highest:#33353A;
+  --color-outline:#8E9099;--color-outline-variant:#44474E;
+  --color-inverse-surface:#E2E2E9;--color-inverse-on-surface:#2E3036;--color-inverse-primary:#415F91;
+  --color-result-in-progress:#284777;--color-on-result-in-progress:#D6E3FF;
+  --color-result-passed:#354E16;--color-on-result-passed:#CDEDA3;
+  --color-result-rejected:#93000A;--color-on-result-rejected:#FFDAD6;
+  --color-result-withdrawn:#33353A;--color-on-result-withdrawn:#C4C6D0;
+  --color-success:#B1D18A;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#D5D6DB;font-family:var(--font-family);color:#1b1b1f}
+h1.board-title{font:600 20px/28px var(--font-family);margin:0 0 4px}
+p.board-desc{font:400 13px/20px var(--font-family);margin:0 0 16px;max-width:1100px}
+.toggle{font:500 13px var(--font-family);display:inline-flex;gap:6px;align-items:center;margin-bottom:20px}
+#show-targets:checked ~ .board [data-tap]{outline:2px dashed #D0006F;outline-offset:-2px}
+.board{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.state{width:360px;display:flex;flex-direction:column;gap:8px}
+.state-label{font:600 14px/20px var(--font-family)}
+.state-note{font:400 12px/18px var(--font-family);color:#333}
+.frame{width:360px;height:800px;position:relative;overflow:hidden;border-radius:20px;box-shadow:0 0 0 1px #9a9aa2;background:var(--color-surface);color:var(--color-on-surface);display:flex;flex-direction:column;font-family:var(--font-family)}
+.statusbar{height:24px;flex:none;padding:0 var(--space-lg);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;color:var(--color-on-surface-variant)}
+.appbar{height:64px;flex:none;display:flex;align-items:center;padding:0 var(--space-xs)}
+.appbar .title{flex:1;min-width:0;font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500;padding:0 var(--space-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .icon-btn + .title{padding-left:var(--space-xs)}
+.content{flex:1;min-height:0;overflow:hidden;position:relative}
+.pad{padding:0 var(--space-lg)}
+svg.i{width:24px;height:24px;fill:currentColor;flex:none}
+svg.i48{width:48px;height:48px}
+.icon-btn{width:48px;height:48px;flex:none;border-radius:var(--shape-full);display:inline-flex;align-items:center;justify-content:center;color:var(--color-on-surface-variant);background:none;border:0;padding:0}
+.icon-btn.on-surface{color:var(--color-on-surface)}
+.list{display:flex;flex-direction:column;gap:var(--space-sm);padding:0 var(--space-lg) 88px}
+.card{background:var(--color-surface-container-low);border-radius:var(--shape-medium);padding:var(--space-lg);display:flex;flex-direction:column;gap:var(--space-xs)}
+.row{display:flex;align-items:center;gap:var(--space-sm)}
+.grow{flex:1;min-width:0}
+.t-headline-s{font-size:var(--type-headline-small-size);line-height:var(--type-headline-small-line);font-weight:600}
+.t-title-m{font-size:var(--type-title-medium-size);line-height:var(--type-title-medium-line);font-weight:600}
+.t-title-s{font-size:var(--type-title-small-size);line-height:var(--type-title-small-line);font-weight:500}
+.t-body-l{font-size:var(--type-body-large-size);line-height:var(--type-body-large-line)}
+.t-body-m{font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line)}
+.t-body-s{font-size:var(--type-body-small-size);line-height:var(--type-body-small-line)}
+.var{color:var(--color-on-surface-variant)}
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.clamp6{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.section-h{display:flex;align-items:center;justify-content:space-between;padding:var(--space-xl) var(--space-lg) var(--space-sm)}
+.badge{display:inline-flex;align-items:center;gap:var(--space-xxs);height:24px;padding:0 var(--space-sm);border-radius:var(--shape-small);font-size:var(--type-label-medium-size);line-height:var(--type-label-medium-line);font-weight:500;white-space:nowrap;flex:none}
+.b-low{background:var(--color-result-rejected);color:var(--color-on-result-rejected)}
+.b-mid{background:var(--color-result-withdrawn);color:var(--color-on-result-withdrawn)}
+.b-high{background:var(--color-result-passed);color:var(--color-on-result-passed)}
+.btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);padding:0 var(--space-xl);border-radius:var(--shape-full);border:0;font-family:inherit;font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;white-space:nowrap;flex:none}
+.btn svg{width:18px;height:18px;fill:currentColor}
+.btn.icon-lead{padding-left:var(--space-lg)}
+.btn-filled{background:var(--color-primary);color:var(--color-on-primary)}
+.btn-text{background:transparent;color:var(--color-primary);padding:0 var(--space-md)}
+.btn-text.danger{color:var(--color-error)}
+.fab{position:absolute;right:var(--space-lg);bottom:var(--space-lg);height:56px;display:flex;align-items:center;gap:var(--space-md);padding:0 20px 0 var(--space-lg);border-radius:var(--shape-large);background:var(--color-primary-container);color:var(--color-on-primary-container);font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;box-shadow:0 2px 6px rgba(0,0,0,.15),0 1px 2px rgba(0,0,0,.2);z-index:3}
+.skel{background:var(--color-surface-container-high);border-radius:var(--shape-extra-small);display:block}
+.state-block{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--space-sm);padding:var(--space-xxl) var(--space-xl)}
+.state-icon{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:var(--space-sm);background:var(--color-surface-container-high);color:var(--color-on-surface-variant)}
+.state-icon.err{background:var(--color-error-container);color:var(--color-on-error-container)}
+.state-block .btn{margin-top:var(--space-md)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:5}
+.dialog{position:absolute;left:var(--space-xl);right:var(--space-xl);top:50%;transform:translateY(-50%);z-index:6;background:var(--color-surface-container-high);border-radius:var(--shape-extra-large);padding:var(--space-xl)}
+.dialog .d-title{font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500;margin-bottom:var(--space-md)}
+.dialog .d-actions{display:flex;justify-content:flex-end;gap:var(--space-sm);margin-top:var(--space-xl)}
+
+/* ===== Screen-specific (07) ===== */
+.header{padding:0 var(--space-lg);display:flex;flex-direction:column;gap:var(--space-xs)}
+.review{white-space:pre-line}
+.q-card{flex-direction:row;align-items:center;gap:var(--space-sm);padding-right:var(--space-sm)}
+.q-card .body{display:flex;flex-direction:column;gap:var(--space-xs)}
+.inline-card{align-items:center;text-align:center;padding:var(--space-xl) var(--space-lg)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM5.92 19H5v-.92l9.06-9.06.92.92L5.92 19zM20.71 5.63l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83a.996.996 0 0 0 0-1.41z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></symbol>
+  <symbol id="i-error" viewBox="0 0 24 24"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></symbol>
+  <symbol id="i-forum" viewBox="0 0 24 24"><path d="M3 4h12v9H7l-4 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M18 8h3v12l-4-3H9v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+</svg>
+
+<h1 class="board-title">07 면접 상세 (Interview detail)</h1>
+<p class="board-desc">Pushed from 05 (interview card). Shows round, format, date/time and the review, then the questions recorded for this interview (category + rating). Highest-emphasis action: Extended FAB "질문 추가" → 10. Edit (→ 08, built by the developer) and delete in the app bar. API: <code>GET /applications/{applicationId}/interviews/{interviewId}</code>, <code>GET /interviews/{interviewId}/questions</code>, <code>DELETE /applications/{applicationId}/interviews/{interviewId}</code>.</p>
+<input type="checkbox" id="show-targets"><label class="toggle" for="show-targets">터치 영역 표시 (48dp 대상 요소에 점선)</label>
+
+<div class="board">
+
+<!-- ========== 1. DEFAULT ========== -->
+<div class="state">
+  <div class="state-label">1. 기본 (질문 5개)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span>
+      <div class="title"></div>
+      <span class="icon-btn" data-tap aria-label="면접 수정"><svg class="i"><use href="#i-edit"/></svg></span>
+      <span class="icon-btn" data-tap aria-label="더보기"><svg class="i"><use href="#i-more"/></svg></span>
+    </div>
+    <div class="content">
+      <div class="header">
+        <div class="t-body-m var ellipsis">새벽소프트 · 백엔드 개발자 (Java/Spring)</div>
+        <div class="t-headline-s">2차 면접</div>
+        <div class="t-body-m var">대면 · 2026.12.14 (월) 10:30</div>
+      </div>
+      <div class="section-h"><span class="t-title-m">면접 후기</span></div>
+      <div class="pad t-body-l review clamp6">시스템 설계 질문이 길게 이어졌다. 트래픽 급증 대응에서 캐시 이야기를 못 함.
+면접관 두 명 모두 실무자였고 분위기는 편했다.</div>
+      <div class="section-h"><span class="t-title-m">받은 질문 <span class="var" style="font-weight:500">5</span></span></div>
+      <div class="list">
+        <div class="card q-card" data-tap>
+          <div class="grow body">
+            <div class="t-body-s var ellipsis">인성 질문 › 자기소개</div>
+            <div class="t-title-m clamp2">1분 자기소개 부탁드립니다.</div>
+            <div class="row"><span class="badge b-high">4 · 만족</span></div>
+          </div>
+          <svg class="i var"><use href="#i-chev-r"/></svg>
+        </div>
+        <div class="card q-card" data-tap>
+          <div class="grow body">
+            <div class="t-body-s var ellipsis">직무 질문 › 문제 해결 사례</div>
+            <div class="t-title-m clamp2">트래픽이 갑자기 10배로 늘면 어떤 순서로 대응하시겠어요?</div>
+            <div class="row"><span class="badge b-low">2 · 불만족</span></div>
+          </div>
+          <svg class="i var"><use href="#i-chev-r"/></svg>
+        </div>
+        <div class="card q-card" data-tap>
+          <div class="grow body">
+            <div class="t-body-s var ellipsis">인성 질문 › 이직 사유</div>
+            <div class="t-title-m clamp2">지금 회사를 떠나려는 가장 큰 이유가 뭔가요?</div>
+            <div class="row"><span class="badge b-low">2 · 불만족</span></div>
+          </div>
+          <svg class="i var"><use href="#i-chev-r"/></svg>
+        </div>
+        <div class="card q-card" data-tap>
+          <div class="grow body">
+            <div class="t-body-s var ellipsis">직무 질문 › 전문 지식</div>
+            <div class="t-title-m clamp2">Redis를 캐시로 쓸 때 데이터 정합성은 어떻게 맞추나요?</div>
+            <div class="row"><span class="badge b-low">1 · 매우 불만족</span><span class="t-body-s var">답변 없음</span></div>
+          </div>
+          <svg class="i var"><use href="#i-chev-r"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="fab" data-tap><svg class="i"><use href="#i-add"/></svg>질문 추가</div>
+  </div>
+  <div class="state-note">Questions in input order (API id asc). 5th (scrolled): 기타 질문 › 근무 조건·입사 가능일 "입사하면 언제부터 출근할 수 있나요?" 3 · 보통. Review: up to 6 lines, then TextButton "더 보기" expands in place (see dark frame). "답변 없음" only when answer is null/blank.</div>
+</div>
+
+<!-- ========== 2. EMPTY ========== -->
+<div class="state">
+  <div class="state-label">2. 후기 없음 + 질문 없음 (방금 추가한 면접)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span>
+      <div class="title"></div>
+      <span class="icon-btn" data-tap aria-label="면접 수정"><svg class="i"><use href="#i-edit"/></svg></span>
+      <span class="icon-btn" data-tap aria-label="더보기"><svg class="i"><use href="#i-more"/></svg></span>
+    </div>
+    <div class="content">
+      <div class="header">
+        <div class="t-body-m var ellipsis">이음헬스케어 · 서버 개발자</div>
+        <div class="t-headline-s">2차 면접</div>
+        <div class="t-body-m var">화상 · 2026.12.16 (수) 15:00</div>
+      </div>
+      <div class="section-h"><span class="t-title-m">면접 후기</span></div>
+      <div class="pad">
+        <div class="t-body-m var">아직 후기를 적지 않았어요</div>
+        <span class="btn btn-text" data-tap style="margin-left:-12px">후기 쓰기</span>
+      </div>
+      <div class="section-h"><span class="t-title-m">받은 질문</span></div>
+      <div class="pad">
+        <div class="card inline-card">
+          <svg class="i var"><use href="#i-forum"/></svg>
+          <div class="t-title-s">아직 기록한 질문이 없어요</div>
+          <div class="t-body-m var">기억이 생생할 때 받은 질문과 내 답변을 남겨 두면, 다른 회사에서 같은 종류의 질문이 나왔을 때 모아 볼 수 있어요.</div>
+        </div>
+      </div>
+    </div>
+    <div class="fab" data-tap><svg class="i"><use href="#i-add"/></svg>질문 추가</div>
+  </div>
+  <div class="state-note">"후기 쓰기" → 08 (edit mode, review field focused). Empty questions: inline card, no extra button (FAB is the action). Usual flow: 08 create → replace with 07 → FAB.</div>
+</div>
+
+<!-- ========== 3. DELETE ========== -->
+<div class="state">
+  <div class="state-label">3. 더보기 → 면접 삭제 확인</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface"><svg class="i"><use href="#i-back"/></svg></span><div class="title"></div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-more"/></svg></span></div>
+    <div class="header">
+      <div class="t-body-m var ellipsis">새벽소프트 · 백엔드 개발자 (Java/Spring)</div>
+      <div class="t-headline-s">2차 면접</div>
+      <div class="t-body-m var">대면 · 2026.12.14 (월) 10:30</div>
+    </div>
+    <div class="scrim"></div>
+    <div class="dialog" role="alertdialog" aria-label="면접 기록 삭제">
+      <div class="d-title">면접 기록을 삭제할까요?</div>
+      <div class="t-body-m var">‘새벽소프트’ 2차 면접 기록과 받은 질문 5개가 함께 삭제되며, 되돌릴 수 없어요.</div>
+      <div class="d-actions"><span class="btn btn-text" data-tap>취소</span><span class="btn btn-text danger" data-tap>삭제</span></div>
+    </div>
+  </div>
+  <div class="state-note">Overflow menu has one item "삭제" (delete_outline, error text). Omit "과 받은 질문 N개" when 0 or the list did not load. After delete: pop to 05 with "changed"; SnackBar "면접 기록을 삭제했어요".</div>
+</div>
+
+<!-- ========== 4. LOADING ========== -->
+<div class="state">
+  <div class="state-label">4. 로딩</div>
+  <div class="frame" aria-busy="true">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title"></div></div>
+    <div class="content">
+      <div class="header">
+        <div class="t-body-m var ellipsis">새벽소프트 · 백엔드 개발자 (Java/Spring)</div>
+        <span class="skel" style="width:120px;height:28px;margin-top:4px"></span>
+        <span class="skel" style="width:190px;height:14px;margin-top:6px"></span>
+      </div>
+      <div class="section-h"><span class="skel" style="width:72px;height:20px"></span></div>
+      <div class="pad" style="display:flex;flex-direction:column;gap:8px"><span class="skel" style="width:320px;height:16px"></span><span class="skel" style="width:250px;height:16px"></span></div>
+      <div class="section-h"><span class="skel" style="width:90px;height:20px"></span></div>
+      <div class="list">
+        <div class="card"><span class="skel" style="width:140px;height:12px"></span><span class="skel" style="width:270px;height:18px;margin-top:4px"></span><span class="skel" style="width:64px;height:24px;border-radius:8px;margin-top:4px"></span></div>
+        <div class="card"><span class="skel" style="width:160px;height:12px"></span><span class="skel" style="width:240px;height:18px;margin-top:4px"></span><span class="skel" style="width:64px;height:24px;border-radius:8px;margin-top:4px"></span></div>
+        <div class="card"><span class="skel" style="width:120px;height:12px"></span><span class="skel" style="width:280px;height:18px;margin-top:4px"></span><span class="skel" style="width:64px;height:24px;border-radius:8px;margin-top:4px"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">Interview GET and questions GET run in parallel. Company/position line renders from 05's arguments immediately. If 05 passed the Interview object, header + review render immediately too and only the question list shows skeletons. Edit/more/FAB appear once the interview is loaded.</div>
+</div>
+
+<!-- ========== 5. QUESTIONS ERROR ========== -->
+<div class="state">
+  <div class="state-label">5. 질문 목록만 실패</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span>
+      <div class="title"></div>
+      <span class="icon-btn" data-tap aria-label="면접 수정"><svg class="i"><use href="#i-edit"/></svg></span>
+      <span class="icon-btn" data-tap aria-label="더보기"><svg class="i"><use href="#i-more"/></svg></span>
+    </div>
+    <div class="content">
+      <div class="header">
+        <div class="t-body-m var ellipsis">새벽소프트 · 백엔드 개발자 (Java/Spring)</div>
+        <div class="t-headline-s">2차 면접</div>
+        <div class="t-body-m var">대면 · 2026.12.14 (월) 10:30</div>
+      </div>
+      <div class="section-h"><span class="t-title-m">면접 후기</span></div>
+      <div class="pad t-body-l review clamp6">시스템 설계 질문이 길게 이어졌다. 트래픽 급증 대응에서 캐시 이야기를 못 함.</div>
+      <div class="section-h"><span class="t-title-m">받은 질문</span></div>
+      <div class="pad">
+        <div class="card inline-card">
+          <svg class="i" style="color:var(--color-error)"><use href="#i-error"/></svg>
+          <div class="t-title-s">질문을 불러오지 못했어요</div>
+          <span class="btn btn-text icon-lead" data-tap><svg><use href="#i-refresh"/></svg>다시 시도</span>
+        </div>
+      </div>
+    </div>
+    <div class="fab" data-tap><svg class="i"><use href="#i-add"/></svg>질문 추가</div>
+  </div>
+  <div class="state-note">Section-level error (same pattern as 05 frame 9). FAB stays enabled: creating a question does not depend on the list.</div>
+</div>
+
+<!-- ========== 6. 404 ========== -->
+<div class="state">
+  <div class="state-label">6. 오류: 찾을 수 없음 (404)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title"></div></div>
+    <div class="content">
+      <div class="state-block" style="padding-top:140px">
+        <div class="state-icon err"><svg class="i i48"><use href="#i-error"/></svg></div>
+        <div class="t-title-m">면접 기록을 찾을 수 없어요</div>
+        <div class="t-body-m var">이미 삭제되었을 수 있어요.</div>
+        <span class="btn btn-filled" data-tap>돌아가기</span>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">404 on the interview GET: as shown; button pops to 05 with "changed". Network/5xx: "면접 기록을 불러오지 못했어요" / "인터넷 연결을 확인한 뒤 다시 시도해 주세요." / "다시 시도" (refresh icon).</div>
+</div>
+
+<!-- ========== 7. DARK ========== -->
+<div class="state">
+  <div class="state-label">7. 다크 테마 (긴 후기 펼침)</div>
+  <div class="frame dark">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface"><svg class="i"><use href="#i-back"/></svg></span><div class="title"></div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-more"/></svg></span></div>
+    <div class="content">
+      <div class="header">
+        <div class="t-body-m var ellipsis">다솜커머스 · 백엔드 엔지니어 (결제)</div>
+        <div class="t-headline-s">2차 면접</div>
+        <div class="t-body-m var">대면 · 2026.12.03 (목) 16:00</div>
+      </div>
+      <div class="section-h"><span class="t-title-m">면접 후기</span></div>
+      <div class="pad t-body-l review">이직 사유를 깊게 물어봄. 답변이 방어적으로 들린 것 같다.
+결제 정합성 질문은 1차보다 더 구체적이었다. 보상 트랜잭션을 설계해 본 경험을 물었는데, 직접 설계한 적은 없고 운영만 해 봤다고 솔직하게 답했다.
+마지막에 역질문으로 팀의 온콜 방식을 물어봤고, 주 단위 로테이션이라고 들었다.
+다음 면접 전에는 이직 사유를 ‘무엇을 하고 싶은지’ 중심으로 다시 정리할 것.</div>
+      <div class="pad"><span class="btn btn-text" data-tap style="margin-left:-12px">접기</span></div>
+      <div class="section-h"><span class="t-title-m">받은 질문 <span class="var" style="font-weight:500">6</span></span></div>
+      <div class="list">
+        <div class="card q-card">
+          <div class="grow body">
+            <div class="t-body-s var ellipsis">인성 질문 › 이직 사유</div>
+            <div class="t-title-m clamp2">이직하려는 이유가 무엇인가요?</div>
+            <div class="row"><span class="badge b-low">2 · 불만족</span></div>
+          </div>
+          <svg class="i var"><use href="#i-chev-r"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="fab"><svg class="i"><use href="#i-add"/></svg>질문 추가</div>
+  </div>
+  <div class="state-note">Review longer than 6 lines: collapsed with "더 보기"; expanded shows "접기". Application result (불합격) is not repeated here — it lives on 05; questions can still be added after a final result.</div>
+</div>
+
+</div>
+</body>
+</html>
