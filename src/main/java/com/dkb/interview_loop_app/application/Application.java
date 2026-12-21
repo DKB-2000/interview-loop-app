@@ -34,6 +34,7 @@ public class Application {
     @Column(nullable = false)
     private StageType stageType;
 
+    @Column(length = 100)
     private String stageName;
 
     @Enumerated(EnumType.STRING)

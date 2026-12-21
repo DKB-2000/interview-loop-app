@@ -14,7 +14,7 @@ public record ApplicationCreateRequest(
         LocalDate deadline,
         LocalDate appliedAt,
         @NotNull(message = "단계는 필수입니다.") StageType stageType,
-        String stageName,
+        @Size(max = 100, message = "단계 이름은 100자 이하로 입력하세요") String stageName,
         @Size(max = 1000, message = "메모는 1000자 이하로 입력하세요") String memo) {
 
     public Application toEntity() {

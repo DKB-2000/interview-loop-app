@@ -90,6 +90,21 @@ class ApplicationControllerTest {
     }
 
     @Test
+    @DisplayName("단계 이름이 100자를 넘으면 400을 응답한다")
+    void changeStage_stageNameTooLong_badRequest() throws Exception {
+        // given
+        String body = """
+                {"stageType": "OFFER", "stageName": "%s"}
+                """.formatted("가".repeat(101));
+
+        // when & then
+        mockMvc.perform(patch("/applications/1/stage")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     @DisplayName("enum 값이 틀리면 400을 응답한다")
     void create_invalidEnum() throws Exception {
         // given
