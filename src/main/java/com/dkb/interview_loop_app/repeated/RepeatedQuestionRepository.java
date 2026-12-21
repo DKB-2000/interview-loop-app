@@ -21,7 +21,7 @@ public interface RepeatedQuestionRepository extends Repository<Question, Long> {
                 join i.application a
             where (:type is null or c.type = :type)
             group by c.id, c.type, c.name
-            having count(q) >= :minCount
+            having count(distinct a.companyName) >= :minCount
             order by count(q) desc, avg(q.rating) asc
             """)
     List<RepeatedCategoryResponse> findRepeatedCategories(@Param("type") QuestionType type,

@@ -18,7 +18,7 @@ public class RepeatedQuestionController {
     }
 
     @Operation(summary = "반복 질문 카테고리 목록",
-            description = "질문을 minCount번 이상 받은 카테고리. 많이 받은 순, 같으면 평균 점수가 낮은 순")
+            description = "minCount곳 이상의 회사에서 받은 카테고리. 질문을 많이 받은 순, 같으면 평균 점수가 낮은 순")
     @GetMapping("/repeated-questions")
     public List<RepeatedCategoryResponse> findRepeatedCategories(
             @RequestParam(required = false) QuestionType type,
