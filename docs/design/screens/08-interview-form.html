@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>08 면접 추가·수정 · interview-loop</title>
+<style>
+/* ===== Tokens (docs/design/tokens.md v1) — identical block in every screen file ===== */
+:root{
+  --color-primary:#415F91;--color-on-primary:#FFFFFF;--color-primary-container:#D6E3FF;--color-on-primary-container:#284777;
+  --color-secondary:#565F71;--color-on-secondary:#FFFFFF;--color-secondary-container:#DAE2F9;--color-on-secondary-container:#3E4759;
+  --color-tertiary:#705575;--color-on-tertiary:#FFFFFF;--color-tertiary-container:#FAD8FD;--color-on-tertiary-container:#573E5C;
+  --color-error:#BA1A1A;--color-on-error:#FFFFFF;--color-error-container:#FFDAD6;--color-on-error-container:#93000A;
+  --color-surface:#F9F9FF;--color-on-surface:#191C20;--color-on-surface-variant:#44474E;
+  --color-surface-container-lowest:#FFFFFF;--color-surface-container-low:#F3F3FA;--color-surface-container:#EDEDF4;--color-surface-container-high:#E7E8EE;--color-surface-container-highest:#E2E2E9;
+  --color-outline:#74777F;--color-outline-variant:#C4C6D0;
+  --color-inverse-surface:#2E3036;--color-inverse-on-surface:#F0F0F7;--color-inverse-primary:#AAC7FF;
+  --color-result-in-progress:#D6E3FF;--color-on-result-in-progress:#284777;
+  --color-result-passed:#CDEDA3;--color-on-result-passed:#354E16;
+  --color-result-rejected:#FFDAD6;--color-on-result-rejected:#93000A;
+  --color-result-withdrawn:#E2E2E9;--color-on-result-withdrawn:#44474E;
+  --color-success:#4C662B;
+  --font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --type-headline-small-size:24px;--type-headline-small-line:32px;
+  --type-title-large-size:22px;--type-title-large-line:28px;
+  --type-title-medium-size:16px;--type-title-medium-line:24px;
+  --type-title-small-size:14px;--type-title-small-line:20px;
+  --type-body-large-size:16px;--type-body-large-line:24px;
+  --type-body-medium-size:14px;--type-body-medium-line:20px;
+  --type-body-small-size:12px;--type-body-small-line:16px;
+  --type-label-large-size:14px;--type-label-large-line:20px;
+  --type-label-medium-size:12px;--type-label-medium-line:16px;
+  --space-xxs:2px;--space-xs:4px;--space-sm:8px;--space-md:12px;--space-lg:16px;--space-xl:24px;--space-xxl:32px;
+  --shape-extra-small:4px;--shape-small:8px;--shape-medium:12px;--shape-large:16px;--shape-extra-large:28px;--shape-full:9999px;
+}
+.dark{
+  --color-primary:#AAC7FF;--color-on-primary:#0A305F;--color-primary-container:#284777;--color-on-primary-container:#D6E3FF;
+  --color-secondary:#BEC6DC;--color-on-secondary:#283141;--color-secondary-container:#3E4759;--color-on-secondary-container:#DAE2F9;
+  --color-tertiary:#DDBCE0;--color-on-tertiary:#3F2844;--color-tertiary-container:#573E5C;--color-on-tertiary-container:#FAD8FD;
+  --color-error:#FFB4AB;--color-on-error:#690005;--color-error-container:#93000A;--color-on-error-container:#FFDAD6;
+  --color-surface:#111318;--color-on-surface:#E2E2E9;--color-on-surface-variant:#C4C6D0;
+  --color-surface-container-lowest:#0C0E13;--color-surface-container-low:#191C20;--color-surface-container:#1D2024;--color-surface-container-high:#282A2F;--color-surface-container-highest:#33353A;
+  --color-outline:#8E9099;--color-outline-variant:#44474E;
+  --color-inverse-surface:#E2E2E9;--color-inverse-on-surface:#2E3036;--color-inverse-primary:#415F91;
+  --color-result-in-progress:#284777;--color-on-result-in-progress:#D6E3FF;
+  --color-result-passed:#354E16;--color-on-result-passed:#CDEDA3;
+  --color-result-rejected:#93000A;--color-on-result-rejected:#FFDAD6;
+  --color-result-withdrawn:#33353A;--color-on-result-withdrawn:#C4C6D0;
+  --color-success:#B1D18A;
+}
+/* Mockup-only text scale 1.5 (frame 10): token sizes × 1.5 */
+.scale15{
+  --type-title-large-size:33px;--type-title-large-line:42px;
+  --type-title-small-size:21px;--type-title-small-line:30px;
+  --type-body-large-size:24px;--type-body-large-line:36px;
+  --type-body-medium-size:21px;--type-body-medium-line:30px;
+  --type-body-small-size:18px;--type-body-small-line:24px;
+  --type-label-large-size:21px;--type-label-large-line:30px;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#D5D6DB;font-family:var(--font-family);color:#1b1b1f}
+h1.board-title{font:600 20px/28px var(--font-family);margin:0 0 4px}
+p.board-desc{font:400 13px/20px var(--font-family);margin:0 0 16px;max-width:1100px}
+.toggle{font:500 13px var(--font-family);display:inline-flex;gap:6px;align-items:center;margin-bottom:20px}
+#show-targets:checked ~ .board [data-tap]{outline:2px dashed #D0006F;outline-offset:-2px}
+.board{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.state{width:360px;display:flex;flex-direction:column;gap:8px}
+.state-label{font:600 14px/20px var(--font-family)}
+.state-note{font:400 12px/18px var(--font-family);color:#333}
+.frame{width:360px;height:800px;position:relative;overflow:hidden;border-radius:20px;box-shadow:0 0 0 1px #9a9aa2;background:var(--color-surface);color:var(--color-on-surface);display:flex;flex-direction:column;font-family:var(--font-family)}
+.statusbar{height:24px;flex:none;padding:0 var(--space-lg);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;color:var(--color-on-surface-variant)}
+.appbar{min-height:64px;flex:none;display:flex;align-items:center;padding:0 var(--space-xs)}
+.appbar .title{flex:1;min-width:0;font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500;padding:0 var(--space-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .icon-btn + .title{padding-left:var(--space-xs)}
+.content{flex:1;min-height:0;overflow:hidden;position:relative}
+svg.i{width:24px;height:24px;fill:currentColor;flex:none}
+.icon-btn{width:48px;height:48px;flex:none;border-radius:var(--shape-full);display:inline-flex;align-items:center;justify-content:center;color:var(--color-on-surface-variant);background:none;border:0;padding:0}
+.icon-btn.on-surface{color:var(--color-on-surface)}
+.row{display:flex;align-items:center;gap:var(--space-sm)}
+.grow{flex:1;min-width:0}
+.t-title-m{font-size:var(--type-title-medium-size);line-height:var(--type-title-medium-line);font-weight:600}
+.t-title-s{font-size:var(--type-title-small-size);line-height:var(--type-title-small-line);font-weight:500}
+.t-body-l{font-size:var(--type-body-large-size);line-height:var(--type-body-large-line)}
+.t-body-m{font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line)}
+.t-body-s{font-size:var(--type-body-small-size);line-height:var(--type-body-small-line)}
+.var{color:var(--color-on-surface-variant)}
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);padding:0 var(--space-xl);border-radius:var(--shape-full);border:0;font-family:inherit;font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;white-space:nowrap;flex:none}
+.btn-text{background:transparent;color:var(--color-primary);padding:0 var(--space-md)}
+.btn-text.danger{color:var(--color-error)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:5}
+.dialog{position:absolute;left:var(--space-xl);right:var(--space-xl);top:50%;transform:translateY(-50%);z-index:6;background:var(--color-surface-container-high);border-radius:var(--shape-extra-large);padding:var(--space-xl)}
+.dialog .d-title{font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500;margin-bottom:var(--space-md)}
+.dialog .d-actions{display:flex;justify-content:flex-end;gap:var(--space-sm);margin-top:var(--space-xl)}
+.snackbar{position:absolute;left:var(--space-lg);right:var(--space-lg);bottom:var(--space-lg);z-index:4;min-height:48px;display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-md) var(--space-sm) var(--space-md) var(--space-lg);border-radius:var(--shape-extra-small);background:var(--color-inverse-surface);color:var(--color-inverse-on-surface);font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line)}
+.tf{position:relative;border:1px solid var(--color-outline);border-radius:var(--shape-extra-small);min-height:56px;padding:var(--space-lg);font-size:var(--type-body-large-size);line-height:var(--type-body-large-line);color:var(--color-on-surface)}
+.tf .lbl{position:absolute;top:-9px;left:var(--space-md);padding:0 var(--space-xs);background:var(--tf-bg,var(--color-surface));font-size:var(--type-body-small-size);line-height:var(--type-body-small-line);color:var(--color-on-surface-variant);white-space:nowrap}
+.tf.focus{border:2px solid var(--color-primary);padding:15px}
+.tf.focus .lbl{color:var(--color-primary)}
+.tf.err{border:2px solid var(--color-error);padding:15px}
+.tf.err .lbl{color:var(--color-error)}
+.tf .ph{color:var(--color-on-surface-variant)}
+.helper{display:flex;justify-content:space-between;gap:var(--space-sm);padding:var(--space-xs) var(--space-lg) 0;font-size:var(--type-body-small-size);line-height:var(--type-body-small-line);color:var(--color-on-surface-variant)}
+.helper.err{color:var(--color-error)}
+.helper .cnt{margin-left:auto;flex:none}
+.seg{display:flex;min-height:40px;border:1px solid var(--color-outline);border-radius:var(--shape-full);overflow:hidden}
+.seg > div{flex:1;display:flex;align-items:center;justify-content:center;gap:var(--space-xs);border-left:1px solid var(--color-outline);font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;color:var(--color-on-surface);white-space:nowrap}
+.seg > div:first-child{border-left:0}
+.seg > div.on{background:var(--color-secondary-container);color:var(--color-on-secondary-container)}
+.seg svg{width:18px;height:18px;fill:currentColor}
+.seg.err{border-color:var(--color-error)}
+.seg.err > div{border-left-color:var(--color-error)}
+.seg.err > div:first-child{border-left:0}
+.spinner{width:24px;height:24px;border-radius:50%;border:3px solid var(--color-surface-container-highest);border-top-color:var(--color-primary);flex:none;margin:12px}
+
+/* ===== Form conventions shared with 10 / 06 ===== */
+.ctx{padding:0 var(--space-lg) var(--space-md)}
+.form{display:flex;flex-direction:column;gap:var(--space-xl);padding:var(--space-sm) var(--space-lg) var(--space-xl)}
+.field-label{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-sm);margin-bottom:var(--space-sm)}
+.field-label .sel{font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line);font-weight:500;text-align:right}
+.tf.ic{display:flex;align-items:center;gap:var(--space-md);padding:var(--space-xs) var(--space-md)}
+.tf.ic.focus,.tf.ic.err{padding:3px 11px}
+.tf.ic > svg{width:24px;height:24px;fill:var(--color-on-surface-variant);flex:none}
+.tf.ic .val{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:var(--space-md) 0}
+.note-box{display:flex;gap:var(--space-sm);align-items:flex-start;margin-top:var(--space-sm);padding:var(--space-md);border-radius:var(--shape-small);background:var(--color-surface-container-highest);font-size:var(--type-body-small-size);line-height:var(--type-body-small-line);color:var(--color-on-surface-variant)}
+.note-box svg{width:16px;height:16px;fill:currentColor;flex:none}
+
+/* ===== Screen-specific (08) ===== */
+.stepper{display:flex;align-items:center;gap:var(--space-xs)}
+.ob{width:40px;height:40px;border-radius:var(--shape-full);border:1px solid var(--color-outline);display:inline-flex;align-items:center;justify-content:center;color:var(--color-on-surface-variant)}
+.ob svg{width:24px;height:24px;fill:currentColor}
+.ob.disabled{border-color:color-mix(in srgb,var(--color-on-surface) 12%,transparent);color:color-mix(in srgb,var(--color-on-surface) 38%,transparent)}
+.tf.round{width:120px;display:flex;align-items:center;justify-content:center;gap:var(--space-xs);padding:var(--space-lg) var(--space-md)}
+.tf.round.focus,.tf.round.err{padding:15px 11px}
+.tf.round .num{font-size:var(--type-body-large-size);line-height:var(--type-body-large-line);text-align:right;min-width:24px}
+.dt{display:flex;gap:var(--space-md)}
+.dt > .d{flex:3;min-width:0}
+.dt > .t{flex:2;min-width:0}
+.dt.stack{flex-direction:column;gap:var(--space-xl)}
+.kbd{position:absolute;left:0;right:0;bottom:0;height:280px;z-index:3;background:var(--color-surface-container-highest);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--color-on-surface-variant)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+  <symbol id="i-remove" viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V10h16v11zm0-13H4V5h16v3z"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
+</svg>
+
+<h1 class="board-title">08 면접 추가·수정 (Interview create/edit form)</h1>
+<p class="board-desc">Full-screen dialog pushed from 05 (FAB "면접 추가") or 07 (edit icon; empty review "후기 쓰기" → opens with 면접 후기 focused). Same form conventions as 10 and 06. Fields: 면접 차수 * (≥1, stepper) → 면접 형식 * (대면 · 화상 · 전화) → 면접 일시 * (date + time) → 면접 후기 (≤2000). API: <code>POST /applications/{applicationId}/interviews</code>, <code>PUT /applications/{applicationId}/interviews/{interviewId}</code>; existing interviews (for the round suggestion and the same-round notice) come from 05's list or <code>GET /applications/{applicationId}/interviews</code>. Nothing is locked after a final application result. "Today" = 2026-12-21 (월).</p>
+<input type="checkbox" id="show-targets"><label class="toggle" for="show-targets">터치 영역 표시 (48dp 대상 요소에 점선)</label>
+
+<div class="board">
+
+<!-- ========== 1. CREATE: DEFAULTS ========== -->
+<div class="state">
+  <div class="state-label">1. 추가: 기본값 (다음 차수 제안, 오늘 날짜)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">면접 추가</div>
+      <span class="btn btn-text" data-tap style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var ellipsis">새벽소프트 · 백엔드 개발자 (Java/Spring)</div>
+      <div class="form">
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 차수 *</span></div>
+          <div class="stepper">
+            <span class="icon-btn" data-tap aria-label="차수 줄이기"><span class="ob"><svg><use href="#i-remove"/></svg></span></span>
+            <div class="tf round"><span class="num">3</span><span class="var t-body-l">차</span></div>
+            <span class="icon-btn" data-tap aria-label="차수 늘리기"><span class="ob"><svg><use href="#i-add"/></svg></span></span>
+          </div>
+          <div class="helper" style="padding-left:var(--space-xs)"><span>지난 면접(2차 · 2026.12.14) 다음 차수로 채웠어요</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 형식 *</span><span class="sel var">선택 안 함</span></div>
+          <div class="seg" role="radiogroup" aria-label="면접 형식">
+            <div data-tap>대면</div><div data-tap>화상</div><div data-tap>전화</div>
+          </div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 일시 *</span></div>
+          <div class="dt">
+            <div class="d"><div class="tf ic" data-tap role="button" aria-label="면접 날짜, 2026년 12월 21일 월요일"><span class="lbl">날짜</span><svg><use href="#i-cal"/></svg><span class="val">2026.12.21 (월)</span></div></div>
+            <div class="t"><div class="tf ic" data-tap role="button" aria-label="면접 시간, 선택 안 함"><span class="lbl">시간</span><svg><use href="#i-time"/></svg><span class="val ph">선택</span></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="tf" style="min-height:168px"><span class="lbl">면접 후기</span><span class="ph">분위기, 면접관, 아쉬웠던 점을 적어 두세요 (나중에 써도 돼요)</span></div>
+          <div class="helper"><span class="cnt">0 / 2000</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">No autofocus (the first field is numeric and already filled; the keyboard would hide 형식/일시). <b>Round</b> = max(existing <code>round</code>) + 1 (here 1차, 2차 exist → 3); helper names the latest interview. No existing interviews → 1, no helper. List unavailable → field empty, no helper (decision 57). <b>Format</b>: no preselection (decision 58). <b>Date</b> = today; <b>time</b> = empty and required (a guessed time would be saved silently; decision 59). The time picker opens at the current hour, minute 00. Untouched defaults do not make the form dirty.</div>
+</div>
+
+<!-- ========== 2. CREATE: FILLED ========== -->
+<div class="state">
+  <div class="state-label">2. 추가: 입력 완료</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">면접 추가</div>
+      <span class="btn btn-text" data-tap style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var ellipsis">새벽소프트 · 백엔드 개발자 (Java/Spring)</div>
+      <div class="form">
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 차수 *</span></div>
+          <div class="stepper">
+            <span class="icon-btn" data-tap aria-label="차수 줄이기"><span class="ob"><svg><use href="#i-remove"/></svg></span></span>
+            <div class="tf round"><span class="num">3</span><span class="var t-body-l">차</span></div>
+            <span class="icon-btn" data-tap aria-label="차수 늘리기"><span class="ob"><svg><use href="#i-add"/></svg></span></span>
+          </div>
+          <div class="helper" style="padding-left:var(--space-xs)"><span>지난 면접(2차 · 2026.12.14) 다음 차수로 채웠어요</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 형식 *</span><span class="sel">화상</span></div>
+          <div class="seg" role="radiogroup" aria-label="면접 형식">
+            <div data-tap>대면</div><div class="on" data-tap><svg><use href="#i-check"/></svg>화상</div><div data-tap>전화</div>
+          </div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 일시 *</span></div>
+          <div class="dt">
+            <div class="d"><div class="tf ic" data-tap role="button"><span class="lbl">날짜</span><svg><use href="#i-cal"/></svg><span class="val">2026.12.21 (월)</span></div></div>
+            <div class="t"><div class="tf ic" data-tap role="button"><span class="lbl">시간</span><svg><use href="#i-time"/></svg><span class="val">14:00</span></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="tf focus" style="min-height:168px"><span class="lbl">면접 후기</span>CTO와 팀장 2명. 1시간 예정이었는데 80분 걸림. 지난 2차 때 못 한 캐시 이야기를 이번엔 먼저 꺼냈고 반응이 좋았다. 연봉 질문은 예상보다 빨리 나옴.</div>
+          <div class="helper"><span class="cnt">92 / 2000</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">Time shown 24-hour "HH:mm", the same format 05/07 use. Sent as <code>interviewedAt: "2026-12-21T14:00:00"</code> (no timezone, seconds 00). Review: multiline, minLines 6, <code>maxLength: 2000</code> with enforcement none, counter "{n} / 2000" (thousands separator from 1,000). Review is trimmed; blank → <code>null</code>. Success (create) → <code>pushReplacement</code> to 07 for the new interview; 07 shows SnackBar "면접을 추가했어요" and its FAB "질문 추가" is the natural next step.</div>
+</div>
+
+<!-- ========== 3. SAME ROUND NOTICE ========== -->
+<div class="state">
+  <div class="state-label">3. 같은 차수가 이미 있음 (안내, 저장 가능)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">면접 추가</div>
+      <span class="btn btn-text" data-tap style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var ellipsis">새벽소프트 · 백엔드 개발자 (Java/Spring)</div>
+      <div class="form">
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 차수 *</span></div>
+          <div class="stepper">
+            <span class="icon-btn" data-tap aria-label="차수 줄이기"><span class="ob"><svg><use href="#i-remove"/></svg></span></span>
+            <div class="tf round focus"><span class="num">2</span><span class="var t-body-l">차</span></div>
+            <span class="icon-btn" data-tap aria-label="차수 늘리기"><span class="ob"><svg><use href="#i-add"/></svg></span></span>
+          </div>
+          <div class="note-box" role="status"><svg><use href="#i-info"/></svg><span>이미 2차 면접 기록이 있어요 (2026.12.14). 그대로 저장하면 2차 기록이 하나 더 생겨요.</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 형식 *</span><span class="sel">대면</span></div>
+          <div class="seg" role="radiogroup" aria-label="면접 형식">
+            <div class="on" data-tap><svg><use href="#i-check"/></svg>대면</div><div data-tap>화상</div><div data-tap>전화</div>
+          </div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 일시 *</span></div>
+          <div class="dt">
+            <div class="d"><div class="tf ic" data-tap role="button"><span class="lbl">날짜</span><svg><use href="#i-cal"/></svg><span class="val">2026.12.16 (수)</span></div></div>
+            <div class="t"><div class="tf ic" data-tap role="button"><span class="lbl">시간</span><svg><use href="#i-time"/></svg><span class="val">15:30</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">The API allows duplicate rounds, and a real 2nd round can have two sessions (e.g. 2차 기술 + 2차 컬처핏), so this is <b>not an error</b>: neutral box (surfaceContainerHighest, <code>info_outline</code>, onSurfaceVariant), 저장 stays enabled, no extra confirm dialog (decision 57). Shown as soon as the round value matches another interview of the same application (edit mode excludes the interview itself). Live region, announced once per change. Hidden when the interview list is unavailable.</div>
+</div>
+
+<!-- ========== 4. VALIDATION ========== -->
+<div class="state">
+  <div class="state-label">4. 저장 시 검증 오류</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">면접 추가</div>
+      <span class="btn btn-text" data-tap style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var ellipsis">파랑물류테크 · 서버 개발자</div>
+      <div class="form">
+        <div>
+          <div class="field-label"><span class="t-title-s" style="color:var(--color-error)">면접 차수 *</span></div>
+          <div class="stepper">
+            <span class="icon-btn" aria-label="차수 줄이기" aria-disabled="true"><span class="ob disabled"><svg><use href="#i-remove"/></svg></span></span>
+            <div class="tf round err focus" style="border-color:var(--color-error)"><span class="num">0</span><span class="var t-body-l">차</span></div>
+            <span class="icon-btn" data-tap aria-label="차수 늘리기"><span class="ob"><svg><use href="#i-add"/></svg></span></span>
+          </div>
+          <div class="helper err" style="padding-left:var(--space-xs)"><span>면접 차수는 1 이상이어야 합니다.</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s" style="color:var(--color-error)">면접 형식 *</span><span class="sel var">선택 안 함</span></div>
+          <div class="seg err" role="radiogroup" aria-label="면접 형식">
+            <div data-tap>대면</div><div data-tap>화상</div><div data-tap>전화</div>
+          </div>
+          <div class="helper err" style="padding-left:var(--space-xs)"><span>면접 형식은 필수입니다.</span></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s" style="color:var(--color-error)">면접 일시 *</span></div>
+          <div class="dt">
+            <div class="d"><div class="tf ic" data-tap role="button"><span class="lbl">날짜</span><svg><use href="#i-cal"/></svg><span class="val">2026.12.18 (금)</span></div></div>
+            <div class="t"><div class="tf ic err" data-tap role="button"><span class="lbl">시간</span><svg><use href="#i-time"/></svg><span class="val ph">선택</span></div></div>
+          </div>
+          <div class="helper err" style="padding-left:var(--space-xs)"><span>면접 시간을 선택하세요.</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="snackbar" role="alert"><span class="grow">확인이 필요한 항목이 3개 있어요.</span></div>
+  </div>
+  <div class="state-note">Same pattern as 10/06: mark all, count in SnackBar, focus the first (차수). Round field: digits only (<code>FilteringTextInputFormatter.digitsOnly</code>), max 2 digits; "0" or empty fails with the server's messages ("면접 차수는 1 이상이어야 합니다." / "면접 차수는 필수입니다."). The "−" button is disabled at ≤ 1 (the value next to it explains the limit). Date/time: the server has one field (<code>interviewedAt</code>, "면접 일시는 필수입니다."); the client splits it into "면접 날짜를 선택하세요." / "면접 시간을 선택하세요." A 400 <code>errors.interviewedAt</code> is shown under the date/time row.</div>
+</div>
+
+<!-- ========== 5. EDIT ========== -->
+<div class="state">
+  <div class="state-label">5. 수정 (기존 값 채움)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">면접 수정</div>
+      <span class="btn btn-text" data-tap style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var ellipsis">새벽소프트 · 백엔드 개발자 (Java/Spring)</div>
+      <div class="form">
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 차수 *</span></div>
+          <div class="stepper">
+            <span class="icon-btn" data-tap aria-label="차수 줄이기"><span class="ob"><svg><use href="#i-remove"/></svg></span></span>
+            <div class="tf round"><span class="num">2</span><span class="var t-body-l">차</span></div>
+            <span class="icon-btn" data-tap aria-label="차수 늘리기"><span class="ob"><svg><use href="#i-add"/></svg></span></span>
+          </div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 형식 *</span><span class="sel">대면</span></div>
+          <div class="seg" role="radiogroup" aria-label="면접 형식">
+            <div class="on" data-tap><svg><use href="#i-check"/></svg>대면</div><div data-tap>화상</div><div data-tap>전화</div>
+          </div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 일시 *</span></div>
+          <div class="dt">
+            <div class="d"><div class="tf ic" data-tap role="button"><span class="lbl">날짜</span><svg><use href="#i-cal"/></svg><span class="val">2026.12.14 (월)</span></div></div>
+            <div class="t"><div class="tf ic" data-tap role="button"><span class="lbl">시간</span><svg><use href="#i-time"/></svg><span class="val">10:30</span></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="tf" style="min-height:168px"><span class="lbl">면접 후기</span>시스템 설계 질문이 길게 이어졌다. 트래픽 급증 대응에서 캐시 이야기를 못 함. 면접관 두 분 모두 결제 도메인 경험을 중요하게 보는 느낌.</div>
+          <div class="helper"><span class="cnt">74 / 2000</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">Prefilled from the Interview passed by 07 (no extra GET for the form itself). No round-suggestion helper in edit. The interview list is fetched in the background only for the same-round notice (frame 3); failure is silent. <code>PUT</code> sends all four fields. Success → pop with the updated Interview; 07 updates its header/review and shows SnackBar "저장했어요".</div>
+</div>
+
+<!-- ========== 6. EDIT: REVIEW FOCUS ========== -->
+<div class="state">
+  <div class="state-label">6. 수정: ‘후기 쓰기’로 열림 (후기에 포커스)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">면접 수정</div>
+      <span class="btn btn-text" data-tap style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="form" style="padding-top:var(--space-md)">
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 일시 *</span></div>
+          <div class="dt">
+            <div class="d"><div class="tf ic" data-tap role="button"><span class="lbl">날짜</span><svg><use href="#i-cal"/></svg><span class="val">2026.12.18 (금)</span></div></div>
+            <div class="t"><div class="tf ic" data-tap role="button"><span class="lbl">시간</span><svg><use href="#i-time"/></svg><span class="val">16:00</span></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="tf focus" style="min-height:168px"><span class="lbl">면접 후기</span><span class="ph">분위기, 면접관, 아쉬웠던 점을 적어 두세요 (나중에 써도 돼요)</span></div>
+          <div class="helper"><span class="cnt">0 / 2000</span></div>
+        </div>
+      </div>
+      <div class="kbd" aria-hidden="true">시스템 키보드</div>
+    </div>
+  </div>
+  <div class="state-note">Opened from 07's empty-review "후기 쓰기" (<code>focus: review</code>), sample 파랑물류테크 1차 · 화상 · 2026.12.18 (금) 16:00. The review field autofocuses after the route transition and is scrolled into view above the keyboard (<code>Scaffold.resizeToAvoidBottomInset</code> + <code>Scrollable.ensureVisible</code>); the fields above are scrolled off, the context line scrolls with the form. "저장" stays reachable in the app bar while typing. Multiline review uses <code>TextInputAction.newline</code>.</div>
+</div>
+
+<!-- ========== 7. SAVING ========== -->
+<div class="state">
+  <div class="state-label">7. 저장 중</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">면접 추가</div>
+      <span class="spinner" role="progressbar" aria-label="저장 중" style="margin-right:var(--space-md)"></span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var ellipsis">온결모빌리티 · 백엔드 엔지니어</div>
+      <div class="form">
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 차수 *</span></div>
+          <div class="stepper">
+            <span class="icon-btn"><span class="ob disabled"><svg><use href="#i-remove"/></svg></span></span>
+            <div class="tf round"><span class="num">1</span><span class="var t-body-l">차</span></div>
+            <span class="icon-btn"><span class="ob"><svg><use href="#i-add"/></svg></span></span>
+          </div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 형식 *</span><span class="sel">전화</span></div>
+          <div class="seg"><div>대면</div><div>화상</div><div class="on"><svg><use href="#i-check"/></svg>전화</div></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 일시 *</span></div>
+          <div class="dt">
+            <div class="d"><div class="tf ic"><span class="lbl">날짜</span><svg><use href="#i-cal"/></svg><span class="val">2026.12.23 (수)</span></div></div>
+            <div class="t"><div class="tf ic"><span class="lbl">시간</span><svg><use href="#i-time"/></svg><span class="val">11:00</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">Future dates are allowed (users may log a scheduled interview and write the review later); no extra copy. Saving: "저장" → 24dp progress, fields read-only, close/back ignored. <b>Network/5xx</b>: editable again, SnackBar "저장하지 못했어요" + "다시 시도" (as in 06 frame 8). <b>404</b> on create (application deleted elsewhere): pop with "deleted" so 05 shows its 404 state. 404 on edit: pop with "deleted" so 07 shows its 404 state ("면접 기록을 찾을 수 없어요"). No 409 exists for interviews (nothing is locked by the application result).</div>
+</div>
+
+<!-- ========== 8. DISCARD ========== -->
+<div class="state">
+  <div class="state-label">8. 작성 취소 확인</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface"><svg class="i"><use href="#i-close"/></svg></span><div class="title">면접 추가</div><span class="btn btn-text">저장</span></div>
+    <div class="ctx t-body-s var ellipsis">새벽소프트 · 백엔드 개발자 (Java/Spring)</div>
+    <div class="scrim"></div>
+    <div class="dialog" role="alertdialog">
+      <div class="d-title">작성한 내용을 버릴까요?</div>
+      <div class="t-body-m var">저장하지 않은 내용은 사라져요.</div>
+      <div class="d-actions"><span class="btn btn-text" data-tap>계속 작성</span><span class="btn btn-text danger" data-tap>버리기</span></div>
+    </div>
+  </div>
+  <div class="state-note">Identical to 10/06. Only when dirty, i.e. a value differs from its <b>initial</b> value (the suggested round and today's date count as initial). Edit copy: "수정한 내용을 버릴까요?" / "계속 수정".</div>
+</div>
+
+<!-- ========== 9. DARK ========== -->
+<div class="state">
+  <div class="state-label">9. 다크 테마 (수정)</div>
+  <div class="frame dark">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">면접 수정</div>
+      <span class="btn btn-text" style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var ellipsis">다솜커머스 · 백엔드 엔지니어 (결제)</div>
+      <div class="form" style="--tf-bg:var(--color-surface)">
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 차수 *</span></div>
+          <div class="stepper">
+            <span class="icon-btn"><span class="ob"><svg><use href="#i-remove"/></svg></span></span>
+            <div class="tf round"><span class="num">2</span><span class="var t-body-l">차</span></div>
+            <span class="icon-btn"><span class="ob"><svg><use href="#i-add"/></svg></span></span>
+          </div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 형식 *</span><span class="sel">대면</span></div>
+          <div class="seg"><div class="on"><svg><use href="#i-check"/></svg>대면</div><div>화상</div><div>전화</div></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 일시 *</span></div>
+          <div class="dt">
+            <div class="d"><div class="tf ic"><span class="lbl">날짜</span><svg><use href="#i-cal"/></svg><span class="val">2026.12.03 (목)</span></div></div>
+            <div class="t"><div class="tf ic"><span class="lbl">시간</span><svg><use href="#i-time"/></svg><span class="val">16:00</span></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="tf" style="min-height:168px"><span class="lbl">면접 후기</span>이직 사유를 깊게 물어봄. 답변이 방어적으로 들린 것 같다. 결과는 불합격이었지만 질문은 꼭 정리해 두기.</div>
+          <div class="helper"><span class="cnt">58 / 2000</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">The application (다솜커머스) is 불합격, and editing is fully allowed: no lock UI anywhere in 08 (business rule: interviews can be added/edited after a final result). Dark tokens; selected segment secondaryContainer / onSecondaryContainer.</div>
+</div>
+
+<!-- ========== 10. TEXT SCALE 1.5 ========== -->
+<div class="state">
+  <div class="state-label">10. 글자 크기 150% (날짜·시간 세로 배치)</div>
+  <div class="frame scale15">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface"><svg class="i"><use href="#i-close"/></svg></span>
+      <div class="title">면접 추가</div>
+      <span class="btn btn-text" style="margin-right:var(--space-xs)">저장</span>
+    </div>
+    <div class="content">
+      <div class="form" style="padding-top:var(--space-md)">
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 형식 *</span></div>
+          <div class="seg" style="min-height:56px"><div>대면</div><div class="on"><svg><use href="#i-check"/></svg>화상</div><div>전화</div></div>
+        </div>
+        <div>
+          <div class="field-label"><span class="t-title-s">면접 일시 *</span></div>
+          <div class="dt stack">
+            <div class="d"><div class="tf ic"><span class="lbl">날짜</span><svg><use href="#i-cal"/></svg><span class="val">2026.12.21 (월)</span></div></div>
+            <div class="t"><div class="tf ic"><span class="lbl">시간</span><svg><use href="#i-time"/></svg><span class="val">14:00</span></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="tf" style="min-height:168px"><span class="lbl">면접 후기</span><span class="ph">분위기, 면접관, 아쉬웠던 점을 적어 두세요</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">At <code>textScaler</code> &gt; 1.3 the date and time fields stack (full width each) so "2026.12.21 (월)" is never cut. Segment labels are short (2 chars) and fit at 200 %. The stepper (above, scrolled off) keeps 48dp buttons; the round field grows in height. Labels "날짜"/"시간" never truncate.</div>
+</div>
+
+</div>
+</body>
+</html>

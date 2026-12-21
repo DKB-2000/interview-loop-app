@@ -1,6 +1,6 @@
 # Design tokens: interview-loop
 
-Version 1 · 2026-12-15 (icons/notes appended 2026-12-17, 2026-12-21; values unchanged) · Single source of truth for color, type, spacing, shape, elevation, icons.
+Version 1 · 2026-12-15 (icons/notes appended 2026-12-17, 2026-12-21 batches 3 and 4; values unchanged) · Single source of truth for color, type, spacing, shape, elevation, icons.
 Screens under `screens/` use these as CSS custom properties (`--color-primary`, `--type-title-large-size`, `--space-lg` ...).
 Flutter: map 1:1 to `ColorScheme`, `TextTheme`, and `ThemeExtension`s. **Change this file first, then screens.**
 
@@ -233,6 +233,11 @@ Scrim behind sheet/dialog: black at 32 % (Flutter default barrier). Mockups appr
 | neutral info notice (e.g. category in use, 10) | `Icons.info_outline` (added 2026-12-21, batch 3) |
 | single-company badge "1개 회사" (11) | `Icons.business_outlined` (added 2026-12-21, batch 3) |
 | built-in category note (10 manage sheet) | `Icons.lock_outline` (existing) |
+| date field prefix (06 지원일/마감일, 08 날짜) | `Icons.calendar_today_outlined` (added 2026-12-21, batch 4) |
+| time field prefix (08 시간) | `Icons.access_time` (batch 4; **not** `schedule`, which means 진행 중) |
+| posting link field prefix (06) | `Icons.link` (batch 4) |
+| round stepper (08) | `Icons.remove` / `Icons.add` in `IconButton.outlined` (batch 4) |
+| clear date (06) / dropdown-look field (06 현재 단계) | `Icons.close` / `Icons.arrow_drop_down` (existing) |
 
 ## 7. Batch 3 component notes (2026-12-21)
 
@@ -249,3 +254,18 @@ No new color, type, spacing or shape tokens. New uses of existing pairs:
 - `Switch` / `SwitchListTile`: Flutter M3 defaults, no theme override.
 - Manage sheet (`showModalBottomSheet`): surfaceContainerLow, `extraLarge` top corners, `showDragHandle: true` (Flutter default handle 32×4, onSurfaceVariant at 40 %; decorative).
 - tertiaryContainer remains reserved for "repeated across companies" (companyCount ≥ 2); a category seen at one company uses the neutral badge.
+
+## 8. Batch 4 component notes (2026-12-21: 06, 08)
+
+No new color, type, spacing or shape tokens. New uses of existing pairs and Flutter defaults:
+
+| Element | Pair | Contrast (light / dark) |
+|---|---|---|
+| 06 edit read-only stage box: title / note | onSurface / onSurfaceVariant on surfaceContainerHighest | 13.3 / 9.52 : 1; 7.22 / 7.21 : 1 |
+| 06 info line under 현재 단계 | onSurfaceVariant on surface | 8.87 / 10.9 : 1 |
+| 08 same-round notice | onSurfaceVariant on surfaceContainerHighest | 7.22 / 7.21 : 1 |
+| 08 stepper `IconButton.outlined` border | outline on surface | 4.27 / 5.84 : 1 (non-text, rule 3.0) |
+| Stage sheet radio (06) | primary (selected) / onSurfaceVariant (unselected ring) on surfaceContainerLow | ≥ 4.05 : 1 (non-text) |
+
+- `showDatePicker` / `showTimePicker`: Flutter M3 defaults (dialog surface `surfaceContainerHigh`, radius `extraLarge`), `locale: ko_KR`; time picker forced to 24-hour via `MediaQuery.alwaysUse24HourFormat`.
+- Read-only picker fields are outlined `TextField`s (extraSmall radius, `outline` border, focus `primary` 2 dp) with a 24 dp `prefixIcon` in onSurfaceVariant.
