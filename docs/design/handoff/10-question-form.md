@@ -1,10 +1,10 @@
 # 10 Question create/edit form (질문 추가·수정)
 
-Mockup: `../screens/10-question-form.html` · Tokens: `../tokens.md` · 2026-12-17 (batch 2)
+Mockup: `../screens/10-question-form.html` · Tokens: `../tokens.md` · 2026-12-17 (batch 2) · **revised 2026-12-21 (batch 3): rename/delete of user categories, frames 2 and 10–15** (decisions 38–42)
 Replaces the edit/create frames that were inside 09 in batch 1 (decisions 25).
 
 ## Purpose
-Record a question received in an interview (or fix one): the question text, exactly one category (major type → minor category), my answer, and a 1–5 self-rating. Users can add their own minor category inline.
+Record a question received in an interview (or fix one): the question text, exactly one category (major type → minor category), my answer, and a 1–5 self-rating. Users can add their own minor category inline, and rename or delete the ones they added (product decision 2026-12-21: this lives inside the form, not in settings).
 
 ## Route & entry
 - Create: `/interviews/:interviewId/questions/new` — from 07 FAB "질문 추가".
@@ -24,7 +24,7 @@ Record a question received in an interview (or fix one): the question text, exac
       - No type selected: hint box (`surfaceContainerHighest`, radius `small`, padding `md`, `bodySmall` onSurfaceVariant) "대분류를 고르면 세부 카테고리가 나와요."
       - **소분류** (top `md`): `Wrap` (spacing `sm`, runSpacing `sm`) of single-select `ChoiceChip`s for the selected type, in API order:
         - built-in categories (`builtIn: true`) first,
-        - then caption `bodySmall` onSurfaceVariant "직접 추가한 카테고리" (full-width line; hidden when none) and user categories (`builtIn: false`) in creation order,
+        - then caption row (full-width line; hidden when none): `bodySmall` onSurfaceVariant "직접 추가한 카테고리" left, and right a `TextButton.icon` "관리" (icon `edit_outlined` 18, `primary`; semantics label "직접 추가한 카테고리 관리") → opens the **Manage sheet** (item 6) for the current 대분류. Then user categories (`builtIn: false`) in creation order,
         - last: `ActionChip` "카테고리 추가" (avatar `add`, label color `primary`) → Add-category dialog.
         - Selected chip: `secondaryContainer` / `onSecondaryContainer` with check icon (M3 `ChoiceChip` default `showCheckmark`).
       - Switching 대분류 clears the 소분류 selection if it belongs to the previous type (no dialog; it is one tap to re-select).
@@ -34,6 +34,17 @@ Record a question received in an interview (or fix one): the question text, exac
 4. **Add-category dialog** (frames 3–4): `AlertDialog` (`surfaceContainerHigh`, radius 28), title "카테고리 추가", body `bodyMedium` onSurfaceVariant "‘{대분류}’ 아래에 새 카테고리를 만들어요.", outlined `TextField` label "카테고리 이름", autofocus, `maxLength: 30`, helper "추가하면 바로 선택돼요"; actions `TextButton` 취소 · `TextButton` 추가 (disabled when trimmed name is empty; progress while saving).
    - Duplicate state: field error "‘{name}’ 카테고리가 이미 있어요." and the confirm button becomes "기존 카테고리 선택".
 5. **Discard dialog** (frame 8): create "작성한 내용을 버릴까요?" / "저장하지 않은 내용은 사라져요." / 계속 작성 · 버리기 (`error`); edit: "수정한 내용을 버릴까요?" / 계속 수정 · 버리기. Only when dirty; also on system back (`PopScope`).
+6. **Manage sheet "내 카테고리 관리"** (frames 10, 14, 15; batch 3): `showModalBottomSheet(showDragHandle: true, isScrollControlled: true, useSafeArea: true)`, background `surfaceContainerLow`, top radius `extraLarge` 28, max height 90 % of the screen, content scrolls.
+   - Header row: `titleLarge` "내 카테고리 관리" (padding left `xl`) + `TextButton` "닫기" right (visible alternative to drag-down/scrim).
+   - Subtitle `bodyMedium` onSurfaceVariant, sides `xl`: "{대분류 label} · 직접 추가한 카테고리 {n}개".
+   - Lock note (`bodySmall` onSurfaceVariant, `lock_outline` 16, top `md`, sides `xl`): "기본 카테고리({first two built-in names} 등 {k}개)는 이름을 바꾸거나 삭제할 수 없어요." Built-ins are **not listed** in the sheet: no row, no disabled buttons.
+   - List (`Column` of rows, `Divider` outlineVariant between and around): one row per user category of the current type, API order. Row = `ListTile` (min height 56, contentPadding left `xl`, right `xs`): title `bodyLarge` (1 line, ellipsis); subtitle `bodySmall` onSurfaceVariant "지금 선택한 카테고리" only for the chip currently selected in the form; trailing two `IconButton`s 48×48: `edit_outlined` (tooltip "이름 바꾸기"), `delete_outline` (tooltip "삭제"), both onSurfaceVariant. The row itself is not tappable (selection stays in the form's chips).
+   - Row busy (rename/delete in flight): trailing icons → 24 dp `CircularProgressIndicator` in a 48 dp box; other rows stay usable.
+   - **Row notice slot** (frame 14), directly under a row: `Container` `surfaceContainerHighest`, radius `small`, padding `md`, margin left `xl` right `lg` bottom `md`; leading icon 20 dp; title `bodyMedium` w500 onSurface; body `bodySmall` onSurfaceVariant; optional `TextButton.icon`. Only one notice at a time; it clears when any row action starts or the sheet closes. Variants in "Validation & errors".
+   - Empty (frame 15, only reachable by deleting the last one while open): `titleMedium` "직접 추가한 카테고리가 없어요" + `bodyMedium` onSurfaceVariant "질문 폼의 ‘카테고리 추가’로 만든 카테고리만 여기서 이름을 바꾸거나 삭제할 수 있어요.", lock note below.
+   - There is no "add" in the sheet (adding stays the `ActionChip` in the form, one place for it).
+7. **Rename dialog** (frames 11–12): `AlertDialog` over the sheet, title "이름 바꾸기", body `bodyMedium` onSurfaceVariant "‘{name}’ 카테고리의 새 이름을 입력하세요.", outlined `TextField` label "카테고리 이름", prefilled with the current name and **fully selected**, autofocus, `maxLength: 30` (enforcement none), helper "이 카테고리로 기록한 질문에도 새 이름이 보여요" + counter; actions `TextButton` 취소 · `TextButton` 저장 (disabled when trimmed value is empty, too long, equal to the current name, or a duplicate; progress while saving).
+8. **Delete confirm** (frame 13): `AlertDialog` title "‘{name}’ 카테고리를 삭제할까요?", body "삭제하면 되돌릴 수 없어요. 이 카테고리로 기록한 질문이 있으면 삭제되지 않아요.", actions 취소 · 삭제 (`TextButton`, foreground `error`). Always shown (no undo exists).
 
 ## Data binding
 | UI element | API field | Format rule |
@@ -48,6 +59,14 @@ Record a question received in an interview (or fix one): the question text, exac
 | Add category | `POST /categories {type, name}` → Category | `type` = selected 대분류; `name` trimmed, ≤ 30 |
 | Save (create) | `POST /interviews/{interviewId}/questions {categoryId, content, answer?, rating}` | |
 | Save (edit) | `PUT /questions/{id} {categoryId, content, answer?, rating}` | |
+| "관리" button visibility | loaded categories | shown when the current type has ≥ 1 `builtIn: false` category |
+| Sheet rows | loaded categories, `builtIn == false && type == current` | no extra request; API order |
+| Sheet subtitle count | same filter | "직접 추가한 카테고리 {n}개" |
+| Lock note | `builtIn == true && type == current` | first two names (API order) + count k |
+| "지금 선택한 카테고리" | form's selected `categoryId` | |
+| Rename | `PUT /categories/{id} {name}` → Category | `name` trimmed, ≤ 30; replace the item in the loaded list (chip label, summary, row) |
+| Delete | `DELETE /categories/{id}` → 200 empty | remove from the loaded list; clear form selection if it was selected |
+| "이 카테고리 질문 보기" | push 12 `/repeated-questions/{categoryId}` with `categoryName`, `questionType` | 12 renders its summary from the list it loads (no stats from here) |
 
 ## States
 - **Create, empty** (frame 1): no type selected, hint box.
@@ -60,6 +79,7 @@ Record a question received in an interview (or fix one): the question text, exac
 - **Saving**: 저장 → progress; fields read-only; back disabled.
 - **Save failed (network/5xx)**: stay; SnackBar "저장하지 못했어요" + action "다시 시도".
 - **Dark** (frame 9).
+- **Manage sheet** (frame 10), **rename** (11), **rename duplicate** (12), **delete confirm** (13), **delete refused – in use** (14), **sheet empty, dark** (15). Row busy state is described in frame 13's note.
 
 ## Interactions
 | Action | Result |
@@ -71,6 +91,16 @@ Record a question received in an interview (or fix one): the question text, exac
 | Dialog "기존 카테고리 선택" | close; select the existing chip |
 | 저장 | client validation → POST/PUT → pop with result; caller shows SnackBar "질문을 저장했어요" (create) / "저장했어요" (edit) |
 | Close / back | discard dialog when dirty |
+| "관리" (caption row) | open Manage sheet for current 대분류. Form state (text, selection) is untouched; changes in the sheet apply to the form's loaded list live |
+| Sheet "닫기" / drag down / scrim / back | close sheet (no confirmation; every change is already saved on the server) |
+| Row edit icon | Rename dialog |
+| Rename 저장 | client checks → `PUT /categories/{id}` → close dialog; update row + chip + summary; announce "이름을 ‘{new}’(으)로 바꿨어요" |
+| Row delete icon | Delete confirm |
+| Confirm 삭제 | close dialog → row busy → `DELETE` → 200: remove row/chip, clear selection if needed, announce "‘{name}’ 카테고리를 삭제했어요"; 409: notice "in use" (frame 14) |
+| "이 카테고리 질문 보기" | push 12 over the form (form + sheet keep state; back returns to the open sheet). From 12 the user can open 09 → edit to move questions to another category; after returning, the user retries delete |
+| System back while a dialog is open | closes the dialog only |
+
+Dirty state: renaming/deleting categories does **not** make the form dirty (they are saved immediately). Deleting the selected category clears the selection, which does count as a form change only if the user had changed it before (compare with the initial value as usual).
 
 ## Validation & errors
 Client rules mirror the API (messages are the server's own strings so 400 `errors` look identical):
@@ -89,6 +119,27 @@ Client rules mirror the API (messages are the server's own strings so 400 `error
 - **404 on save**: either the interview/question or the category was deleted. Reload categories; if the selected id is gone → clear selection + error "선택한 카테고리가 없어졌어요. 다시 선택해 주세요."; otherwise SnackBar "이미 삭제된 면접이에요" (create) / "이미 삭제된 질문이에요" (edit) and pop.
 - Never show ProblemDetail `detail` verbatim.
 
+**Rename (PUT /categories/{id})** — same field rules as add (`CategoryUpdateRequest`: 카테고리 이름을 입력하세요. / 카테고리 이름은 30자 이하로 입력하세요.).
+| Case | Detection | UI |
+|---|---|---|
+| Unchanged | trimmed == current name | 저장 disabled, no message |
+| Duplicate | client: same type (built-in included), trimmed exact, other id | field error "‘{name}’ 카테고리가 이미 있어요. 다른 이름을 입력하세요."; 저장 disabled until the text changes |
+| 400 `errors.name` | server | field error with that message |
+| 409 | server (duplicate created elsewhere, or stale built-in) | reload `GET /categories`; if a same-type category with that name now exists → duplicate state; else close the dialog and show row notice "이 카테고리는 바꿀 수 없어요" (`info_outline`) |
+| 404 | category deleted elsewhere | close dialog, reload list, notice at the top of the sheet list "이미 삭제된 카테고리예요" (`info_outline`); clear form selection if it was selected |
+| Network/5xx | | keep dialog open, field helper (error) "저장하지 못했어요. 다시 시도해 주세요."; 저장 re-enabled |
+
+**Delete (DELETE /categories/{id})**
+| Case | Detection | UI (row notice slot) |
+|---|---|---|
+| 409, category is user-added | the client knows `builtIn == false`, so 409 = **in use** (decisions 40) | `info_outline` (onSurfaceVariant); title "이 카테고리로 기록한 질문이 있어서 지금은 삭제할 수 없어요"; body "기록은 그대로 안전해요. 질문들의 카테고리를 다른 것으로 바꾸면 삭제할 수 있어요."; `TextButton.icon` (`category_outlined`) "이 카테고리 질문 보기" → 12 |
+| 404 | already deleted | remove the row as if it succeeded; notice-free; announce "이미 삭제된 카테고리예요" |
+| Network/5xx | | `error_outline` (`error`); title "삭제하지 못했어요"; body "인터넷 연결을 확인한 뒤 다시 시도해 주세요."; `TextButton.icon` (`refresh`) "다시 시도" (re-runs DELETE without asking again) |
+
+The in-use message is deliberately **not** error-styled: the user did nothing wrong and no data is at risk. No SnackBars inside the sheet (a SnackBar from the form's Scaffold renders behind the modal sheet).
+
+**Edit mode note:** when editing a question whose saved category is X, deleting X always returns 409 (this very question uses it). The in-use notice covers this case; no special copy.
+
 ## Accessibility
 - Segments: group label "대분류" / "자기 평가"; rating segments semantics "{n}점, {label}".
 - Chip group semantics label "{대분류} 카테고리"; each chip is a selectable item ("선택됨" announced by `ChoiceChip`).
@@ -97,13 +148,22 @@ Client rules mirror the API (messages are the server's own strings so 400 `error
 - Required fields: "*" in the label + semantics hint "필수".
 - Text scaling: at textScale > 1.3 the 대분류 segments switch to short labels "인성 · 직무 · 기타" (the summary line still shows the full label); chips wrap naturally; counters wrap under helper text.
 - Errors are text + color (never color only); errors announced via `role=alert`-equivalent (`SemanticsService.announce`) on 저장.
+- Manage sheet: icon buttons have semantics labels with the name, e.g. "‘코드 리뷰’ 이름 바꾸기", "‘코드 리뷰’ 삭제" (tooltips stay short: "이름 바꾸기" / "삭제"). Reading order per row: name → subtitle → rename → delete. The row notice is a live region (`Semantics(liveRegion: true)`) and focus moves to its title when it appears. Sheet title is a header.
+- Rename/delete are always visible buttons; there is no long-press or swipe for them (decisions 39).
+- Text scaling: rows grow vertically; at textScale > 1.3 the name wraps to 2 lines instead of ellipsis; the two icon buttons never shrink below 48 dp. Notice text wraps; the button wraps under the body.
+- Contrast (calculated, WCAG 2.x): onSurface on surfaceContainerHighest (notice title) 13.3 : 1 light / 9.52 : 1 dark; onSurfaceVariant on surfaceContainerHighest 7.22 / 7.21 : 1; text on surfaceContainerLow (sheet) 8.42 : 1+; `error` icon on surfaceContainerHighest is non-text and paired with text.
 
 ## API gaps
 1. **Duplicate rule details**: is the 409 check case-insensitive / whitespace-normalized beyond trim? The client pre-check uses trimmed exact match; anything stricter on the server is still caught by 409.
 2. **404 ambiguity on save**: the 404 ProblemDetail does not say whether the interview/question or the category was missing; the design re-fetches categories to tell. A distinguishable `title` would simplify this.
-3. User categories are **shared across users until auth** (stage 5); the "직접 추가한 카테고리" caption assumes they become per-user later.
+3. User categories are **shared across users until auth** (stage 5); the "직접 추가한 카테고리" caption assumes they become per-user later. Until then, any user can rename/delete any user-added category.
+4. **409 reasons are not machine-readable.** PUT and DELETE return 409 for different reasons (built-in, duplicate, in use) that differ only in the Korean `detail` text. The client infers the reason from context (`builtIn` flag, its own duplicate check). A stable `code` (e.g. `CATEGORY_IN_USE`, `CATEGORY_BUILT_IN`, `CATEGORY_DUPLICATE`) in the ProblemDetail would remove the guessing.
+5. **No usage count on Category.** The sheet cannot tell in advance that a category is in use, so delete is always offered and may be refused. A `questionCount` on `GET /categories` items would let the row say "질문 3개에서 사용 중" and explain before the user tries. (The client could derive it from `GET /repeated-questions?minCount=1`, but that couples two features; not recommended.)
+6. **No "move questions to another category" API.** Clearing a category before deleting means editing each question one by one (via 12 → 09 → 10). A bulk move (or "delete and move to …") would make this one step.
 
 ## Open questions
-1. **Category rename/delete UI** (PUT/DELETE /categories) is not designed. Proposal: "카테고리 관리" under 설정 (14) with the 409 rules (built-in locked with a lock icon + explanation; "질문에서 사용 중인 카테고리는 삭제할 수 없어요"). Needs product decision.
+1. ~~Category rename/delete UI~~ **Decided 2026-12-21:** inside the form (decisions 38). Done in frames 10–15.
 2. Should create mode remember the last used 대분류 to save a tap? Current: no preselection (avoids misfiling).
-3. Should a long-press on a user chip offer rename/delete? Not designed (hidden gesture; would need a visible alternative).
+3. ~~Long-press on a user chip~~ **Decided:** no long-press; the visible "관리" button only (decisions 39).
+4. ~~Inline picker + separate manage sheet instead of a picker sheet~~ **Approved by the owner 2026-12-21** (decisions 39, 48).
+5. ~~Keep the "이 카테고리 질문 보기" link despite the deep stack?~~ **Owner 2026-12-21: keep it** (decisions 48). Developer: still confirm that nested full-screen dialogs of the same route type cause no issue (07 → 10 → 12 → 09 → 10).

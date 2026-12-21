@@ -1,6 +1,6 @@
 # Design tokens: interview-loop
 
-Version 1 · 2026-12-15 · Single source of truth for color, type, spacing, shape, elevation, icons.
+Version 1 · 2026-12-15 (icons/notes appended 2026-12-17, 2026-12-21; values unchanged) · Single source of truth for color, type, spacing, shape, elevation, icons.
 Screens under `screens/` use these as CSS custom properties (`--color-primary`, `--type-title-large-size`, `--space-lg` ...).
 Flutter: map 1:1 to `ColorScheme`, `TextTheme`, and `ThemeExtension`s. **Change this file first, then screens.**
 
@@ -228,5 +228,24 @@ Scrim behind sheet/dialog: black at 32 % (Flutter default barrier). Mockups appr
 | retry | `Icons.refresh` |
 | prev / next question | `Icons.chevron_left` / `Icons.chevron_right` |
 | empty list | `Icons.inbox_outlined` (04), `Icons.forum_outlined` (05/07 inline, 11, 12), `Icons.flag_outlined` (13) |
-| question category (display chip in 09) | `Icons.category_outlined` (added 2026-12-17, batch 2) |
+| question category (display chip in 09) | `Icons.category_outlined` (added 2026-12-17, batch 2; also "이 카테고리 질문 보기" in 10, batch 3) |
 | close (full-screen dialog) | `Icons.close` |
+| neutral info notice (e.g. category in use, 10) | `Icons.info_outline` (added 2026-12-21, batch 3) |
+| single-company badge "1개 회사" (11) | `Icons.business_outlined` (added 2026-12-21, batch 3) |
+| built-in category note (10 manage sheet) | `Icons.lock_outline` (existing) |
+
+## 7. Batch 3 component notes (2026-12-21)
+
+No new color, type, spacing or shape tokens. New uses of existing pairs:
+
+| Element | Pair | Contrast (light / dark) |
+|---|---|---|
+| "1개 회사" badge (11) | surfaceContainerHighest / onSurfaceVariant (= ratingMid / resultWithdrawn pair) | 7.22 / 7.21 : 1 |
+| Row notice title (10 manage sheet) | onSurface on surfaceContainerHighest | 13.3 / 9.52 : 1 (calculated) |
+| Row notice body | onSurfaceVariant on surfaceContainerHighest | 7.22 / 7.21 : 1 |
+| Switch (11), off | outline border/thumb on surface | 4.27 / 5.84 : 1 (non-text, rule 3.0) |
+| Switch (11), on | primary track on surface; onPrimary thumb on primary | 6.12 / 10.9 : 1; 6.42 / 7.70 : 1 |
+
+- `Switch` / `SwitchListTile`: Flutter M3 defaults, no theme override.
+- Manage sheet (`showModalBottomSheet`): surfaceContainerLow, `extraLarge` top corners, `showDragHandle: true` (Flutter default handle 32×4, onSurfaceVariant at 40 %; decorative).
+- tertiaryContainer remains reserved for "repeated across companies" (companyCount ≥ 2); a category seen at one company uses the neutral badge.

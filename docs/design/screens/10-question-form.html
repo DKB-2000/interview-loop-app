@@ -120,6 +120,27 @@ svg.i{width:24px;height:24px;fill:currentColor;flex:none}
 .hint-box{margin-top:var(--space-md);padding:var(--space-md);border-radius:var(--shape-small);background:var(--color-surface-container-highest);color:var(--color-on-surface-variant);font-size:var(--type-body-small-size);line-height:var(--type-body-small-line)}
 .cat-err{margin-top:var(--space-md);display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-sm) var(--space-sm) var(--space-sm) var(--space-md);border-radius:var(--shape-small);background:var(--color-surface-container-highest)}
 .scroll-up{margin-top:-120px}
+.group-cap.row{display:flex;align-items:center;margin-top:0}
+.group-cap .btn{height:40px;margin-right:calc(-1 * var(--space-md))}
+/* Batch 3: 내 카테고리 관리 sheet */
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--color-surface-container-low);border-radius:var(--shape-extra-large) var(--shape-extra-large) 0 0;padding-bottom:var(--space-xl)}
+.handle{height:36px;display:flex;align-items:center;justify-content:center}
+.handle::before{content:"";width:32px;height:4px;border-radius:2px;background:var(--color-on-surface-variant);opacity:.4}
+.sheet-head{display:flex;align-items:center;gap:var(--space-sm);padding:0 var(--space-sm) 0 var(--space-xl)}
+.sheet-head .t{flex:1;min-width:0;font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500}
+.sheet-sub{padding:0 var(--space-xl)}
+.lock-note{display:flex;gap:var(--space-sm);align-items:flex-start;margin:var(--space-md) var(--space-xl) var(--space-sm);font-size:var(--type-body-small-size);line-height:var(--type-body-small-line);color:var(--color-on-surface-variant)}
+.lock-note svg{width:16px;height:16px;fill:currentColor;flex:none;margin-top:0}
+.m-list{border-top:1px solid var(--color-outline-variant);margin-top:var(--space-sm)}
+.m-row{display:flex;align-items:center;min-height:56px;padding:var(--space-xs) var(--space-xs) var(--space-xs) var(--space-xl);border-bottom:1px solid var(--color-outline-variant)}
+.m-row .name{flex:1;min-width:0}
+.notice{display:flex;gap:var(--space-md);align-items:flex-start;margin:var(--space-sm) var(--space-lg) var(--space-md) var(--space-xl);padding:var(--space-md);border-radius:var(--shape-small);background:var(--color-surface-container-highest)}
+.notice > svg{width:20px;height:20px;fill:var(--color-on-surface-variant);flex:none;margin-top:0}
+.notice .btn{margin:var(--space-xs) 0 0 calc(-1 * var(--space-md))}
+.spinner{width:24px;height:24px;border-radius:50%;border:3px solid var(--color-surface-container-highest);border-top-color:var(--color-primary);flex:none;margin:12px}
+.scrim2{position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:7}
+.dialog.over{z-index:8}
+.sheet-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--space-sm);padding:var(--space-xl) var(--space-xl) var(--space-lg)}
 </style>
 </head>
 <body>
@@ -128,11 +149,16 @@ svg.i{width:24px;height:24px;fill:currentColor;flex:none}
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M14.06 9.02l.92.92L5.92 19H5v-.92l9.06-9.06M17.66 3c-.25 0-.51.1-.7.29l-1.83 1.83 3.75 3.75 1.83-1.83a.996.996 0 0 0 0-1.41l-2.34-2.34c-.2-.2-.45-.29-.71-.29zm-3.6 3.19L3 17.25V21h3.75L17.81 9.94l-3.75-3.75z"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1zM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></symbol>
+  <symbol id="i-category" viewBox="0 0 24 24"><path d="M12 2l-5.5 9h11L12 2zm0 3.84L13.93 9h-3.87L12 5.84zM17.5 13c-2.49 0-4.5 2.01-4.5 4.5s2.01 4.5 4.5 4.5 4.5-2.01 4.5-4.5-2.01-4.5-4.5-4.5zm0 7a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5zM3 21.5h8v-8H3v8zm2-6h4v4H5v-4z"/></symbol>
   <symbol id="i-error" viewBox="0 0 24 24"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></symbol>
 </svg>
 
 <h1 class="board-title">10 질문 추가·수정 (Question create/edit form)</h1>
-<p class="board-desc">Full-screen dialog pushed from 07 (FAB "질문 추가") or 09 (edit / "답변 쓰기"). Fields: 질문 * (≤500) → 카테고리 * (대분류 SegmentedButton → 소분류 ChoiceChips, built-in first then user-created, "카테고리 추가" chip) → 내 답변 (≤3000) → 자기 평가 * (1–5). Single primary action: "저장" in the app bar. API: <code>POST /interviews/{interviewId}/questions</code>, <code>PUT /questions/{id}</code>, <code>GET /categories</code>, <code>POST /categories</code>.</p>
+<p class="board-desc">Full-screen dialog pushed from 07 (FAB "질문 추가") or 09 (edit / "답변 쓰기"). Fields: 질문 * (≤500) → 카테고리 * (대분류 SegmentedButton → 소분류 ChoiceChips, built-in first then user-created, "카테고리 추가" chip) → 내 답변 (≤3000) → 자기 평가 * (1–5). Single primary action: "저장" in the app bar. API: <code>POST /interviews/{interviewId}/questions</code>, <code>PUT /questions/{id}</code>, <code>GET /categories</code>, <code>POST /categories</code>. <b>Batch 3 (2026-12-21):</b> frames 10–15 add rename/delete of user-added categories inside the form, via a "관리" button → 내 카테고리 관리 bottom sheet (<code>PUT /categories/{id}</code>, <code>DELETE /categories/{id}</code>). Built-in categories have no edit/delete affordance.</p>
 <input type="checkbox" id="show-targets"><label class="toggle" for="show-targets">터치 영역 표시 (48dp 대상 요소에 점선)</label>
 
 <div class="board">
@@ -207,8 +233,10 @@ svg.i{width:24px;height:24px;fill:currentColor;flex:none}
             <span class="chip on" data-tap><svg><use href="#i-check"/></svg>문제 해결 사례</span>
             <span class="chip" data-tap>성과·기여</span>
             <span class="chip" data-tap>업무 방식</span>
-            <span class="group-cap">직접 추가한 카테고리</span>
+            <span class="group-cap row"><span class="grow">직접 추가한 카테고리</span><span class="btn btn-text icon-lead" data-tap aria-label="직접 추가한 카테고리 관리"><svg><use href="#i-edit"/></svg>관리</span></span>
             <span class="chip" data-tap>시스템 설계</span>
+            <span class="chip" data-tap>코드 리뷰</span>
+            <span class="chip" data-tap>테스트 전략</span>
             <span class="chip add" data-tap><svg><use href="#i-add"/></svg>카테고리 추가</span>
           </div>
         </div>
@@ -221,7 +249,7 @@ svg.i{width:24px;height:24px;fill:currentColor;flex:none}
       </div>
     </div>
   </div>
-  <div class="state-note">The 내 답변 field (between 카테고리 and 자기 평가, as in frame 1) is left out of this frame to save space. Built-in chips in server order, then caption "직접 추가한 카테고리" + user chips (caption hidden when there are none), then the "카테고리 추가" chip last. Switching 대분류 clears the 소분류 selection if it belonged to the old type.</div>
+  <div class="state-note">The 내 답변 field (between 카테고리 and 자기 평가, as in frame 1) is left out of this frame to save space. Built-in chips in server order, then caption "직접 추가한 카테고리" + user chips (caption hidden when there are none), then the "카테고리 추가" chip last. <b>Batch 3:</b> the caption row has a trailing TextButton "관리" (icon <code>edit_outlined</code>) that opens the 내 카테고리 관리 sheet for the current 대분류 (frames 10–15). It only appears when that type has user categories; built-in chips never get edit/delete. Switching 대분류 clears the 소분류 selection if it belonged to the old type.</div>
 </div>
 
 <!-- ========== 3. ADD CATEGORY DIALOG ========== -->
@@ -448,6 +476,173 @@ svg.i{width:24px;height:24px;fill:currentColor;flex:none}
     </div>
   </div>
   <div class="state-note">Dark tokens. Selected chip/segment = secondaryContainer / onSecondaryContainer; "카테고리 추가" chip text = primary.</div>
+</div>
+
+<!-- ========== 10. MANAGE SHEET ========== -->
+<div class="state">
+  <div class="state-label">10. 내 카테고리 관리 시트 (batch 3)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface"><svg class="i"><use href="#i-close"/></svg></span><div class="title">질문 추가</div><span class="btn btn-text">저장</span></div>
+    <div class="ctx t-body-s var ellipsis">파랑물류테크 · 1차 면접 · 화상 · 2026.12.18 (금)</div>
+    <div class="form"><div><div class="tf"><span class="lbl">질문 *</span>주문이 몰리는 시간대를 견디는 배송 조회 시스템을 설계해 보세요.</div></div><div><div class="field-label"><span class="t-title-s">카테고리 *</span><span class="sel">직무 질문 › 시스템 설계</span></div></div></div>
+    <div class="scrim"></div>
+    <div class="sheet" role="dialog" aria-label="내 카테고리 관리">
+      <div class="handle" aria-hidden="true"></div>
+      <div class="sheet-head"><span class="t">내 카테고리 관리</span><span class="btn btn-text" data-tap>닫기</span></div>
+      <div class="sheet-sub t-body-m var">직무 질문 · 직접 추가한 카테고리 3개</div>
+      <div class="lock-note"><svg><use href="#i-lock"/></svg><span>기본 카테고리(직무 이해, 전문 지식 등 6개)는 이름을 바꾸거나 삭제할 수 없어요.</span></div>
+      <div class="m-list">
+        <div class="m-row"><div class="name"><div class="t-body-l ellipsis">시스템 설계</div><div class="t-body-s var">지금 선택한 카테고리</div></div><span class="icon-btn" data-tap aria-label="‘시스템 설계’ 이름 바꾸기"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn" data-tap aria-label="‘시스템 설계’ 삭제"><svg class="i"><use href="#i-delete"/></svg></span></div>
+        <div class="m-row"><div class="name t-body-l ellipsis">코드 리뷰</div><span class="icon-btn" data-tap aria-label="‘코드 리뷰’ 이름 바꾸기"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn" data-tap aria-label="‘코드 리뷰’ 삭제"><svg class="i"><use href="#i-delete"/></svg></span></div>
+        <div class="m-row"><div class="name t-body-l ellipsis">테스트 전략</div><span class="icon-btn" data-tap aria-label="‘테스트 전략’ 이름 바꾸기"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn" data-tap aria-label="‘테스트 전략’ 삭제"><svg class="i"><use href="#i-delete"/></svg></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">Opened from "관리" on the "직접 추가한 카테고리" caption (frame 2). <code>showModalBottomSheet</code> (surfaceContainerLow, top radius 28, <code>showDragHandle: true</code>, <code>isScrollControlled</code> for long lists, max 90% height). Scope = the currently selected 대분류 only. Rows = <code>builtIn: false</code> categories of that type in API order; built-ins are not listed, the lock note explains why. Each row: name (bodyLarge, 1 line ellipsis) + two 48dp IconButtons (<code>edit_outlined</code>, <code>delete_outline</code>, onSurfaceVariant — not error red; red is kept for the confirm button). Subtitle "지금 선택한 카테고리" on the chip currently selected in the form. "닫기" = visible alternative to drag-down / scrim tap. The sheet works on the form's already-loaded category list (no extra fetch).</div>
+</div>
+
+<!-- ========== 11. RENAME ========== -->
+<div class="state">
+  <div class="state-label">11. 이름 바꾸기 대화상자</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface"><svg class="i"><use href="#i-close"/></svg></span><div class="title">질문 추가</div><span class="btn btn-text">저장</span></div>
+    <div class="ctx t-body-s var ellipsis">파랑물류테크 · 1차 면접 · 화상 · 2026.12.18 (금)</div>
+    <div class="scrim"></div>
+    <div class="sheet" aria-hidden="true">
+      <div class="handle"></div>
+      <div class="sheet-head"><span class="t">내 카테고리 관리</span><span class="btn btn-text">닫기</span></div>
+      <div class="sheet-sub t-body-m var">직무 질문 · 직접 추가한 카테고리 3개</div>
+      <div class="m-list">
+        <div class="m-row"><div class="name t-body-l">시스템 설계</div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-delete"/></svg></span></div>
+        <div class="m-row"><div class="name t-body-l">코드 리뷰</div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-delete"/></svg></span></div>
+        <div class="m-row"><div class="name t-body-l">테스트 전략</div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-delete"/></svg></span></div>
+      </div>
+    </div>
+    <div class="scrim2"></div>
+    <div class="dialog over" role="dialog" aria-label="이름 바꾸기" style="top:150px;transform:none;--tf-bg:var(--color-surface-container-high)">
+      <div class="d-title">이름 바꾸기</div>
+      <div class="t-body-m var" style="margin-bottom:var(--space-lg)">‘코드 리뷰’ 카테고리의 새 이름을 입력하세요.</div>
+      <div class="tf focus"><span class="lbl">카테고리 이름</span>코드 리뷰 문화</div>
+      <div class="helper"><span>이 카테고리로 기록한 질문에도 새 이름이 보여요</span><span class="cnt">8 / 30</span></div>
+      <div class="d-actions"><span class="btn btn-text" data-tap>취소</span><span class="btn btn-text" data-tap>저장</span></div>
+    </div>
+  </div>
+  <div class="state-note">AlertDialog over the sheet. Field prefilled with the current name, fully selected (typing replaces it), autofocus, <code>maxLength: 30</code> (enforcement none, like the add dialog). "저장" disabled while the trimmed value is empty or equal to the current name; 24dp progress while <code>PUT /categories/{id} {name}</code> runs. Success: close dialog, update the row, the chip label in the form and the summary line (if selected) in place; <code>SemanticsService.announce("이름을 ‘코드 리뷰 문화’(으)로 바꿨어요")</code>. The helper tells users that past questions follow the rename (questions reference the category by id).</div>
+</div>
+
+<!-- ========== 12. RENAME DUPLICATE ========== -->
+<div class="state">
+  <div class="state-label">12. 이름 바꾸기: 중복 (사전 확인 또는 409)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface"><svg class="i"><use href="#i-close"/></svg></span><div class="title">질문 추가</div><span class="btn btn-text">저장</span></div>
+    <div class="ctx t-body-s var ellipsis">파랑물류테크 · 1차 면접 · 화상 · 2026.12.18 (금)</div>
+    <div class="scrim"></div>
+    <div class="sheet" aria-hidden="true">
+      <div class="handle"></div>
+      <div class="sheet-head"><span class="t">내 카테고리 관리</span><span class="btn btn-text">닫기</span></div>
+      <div class="sheet-sub t-body-m var">직무 질문 · 직접 추가한 카테고리 3개</div>
+      <div class="m-list">
+        <div class="m-row"><div class="name t-body-l">시스템 설계</div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-delete"/></svg></span></div>
+        <div class="m-row"><div class="name t-body-l">코드 리뷰</div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-delete"/></svg></span></div>
+        <div class="m-row"><div class="name t-body-l">테스트 전략</div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-delete"/></svg></span></div>
+      </div>
+    </div>
+    <div class="scrim2"></div>
+    <div class="dialog over" role="dialog" aria-label="이름 바꾸기" style="top:150px;transform:none;--tf-bg:var(--color-surface-container-high)">
+      <div class="d-title">이름 바꾸기</div>
+      <div class="t-body-m var" style="margin-bottom:var(--space-lg)">‘테스트 전략’ 카테고리의 새 이름을 입력하세요.</div>
+      <div class="tf err"><span class="lbl">카테고리 이름</span>전문 지식</div>
+      <div class="helper err" role="alert"><span>‘전문 지식’ 카테고리가 이미 있어요. 다른 이름을 입력하세요.</span><span class="cnt">5 / 30</span></div>
+      <div class="d-actions"><span class="btn btn-text" data-tap>취소</span><span class="btn btn-text disabled" aria-disabled="true">저장</span></div>
+    </div>
+  </div>
+  <div class="state-note">Client pre-check against all categories of the same type, built-in included (trimmed, exact match, excluding itself). "저장" disabled until the name changes. Unlike the add dialog there is no "기존 카테고리 선택" (merging two categories is not supported by the API). Server 409 on PUT: reload <code>GET /categories</code>; if the name now exists → this state; otherwise (404 gone / 409 built-in, both only possible with stale data) → close the dialog, refresh the sheet rows and show the row-slot notice "이미 삭제됐거나 바꿀 수 없는 카테고리예요" (see handoff).</div>
+</div>
+
+<!-- ========== 13. DELETE CONFIRM ========== -->
+<div class="state">
+  <div class="state-label">13. 삭제 확인</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface"><svg class="i"><use href="#i-close"/></svg></span><div class="title">질문 추가</div><span class="btn btn-text">저장</span></div>
+    <div class="ctx t-body-s var ellipsis">파랑물류테크 · 1차 면접 · 화상 · 2026.12.18 (금)</div>
+    <div class="scrim"></div>
+    <div class="sheet" aria-hidden="true">
+      <div class="handle"></div>
+      <div class="sheet-head"><span class="t">내 카테고리 관리</span><span class="btn btn-text">닫기</span></div>
+      <div class="sheet-sub t-body-m var">직무 질문 · 직접 추가한 카테고리 3개</div>
+      <div class="m-list">
+        <div class="m-row"><div class="name t-body-l">시스템 설계</div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-delete"/></svg></span></div>
+        <div class="m-row"><div class="name t-body-l">코드 리뷰</div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-delete"/></svg></span></div>
+        <div class="m-row"><div class="name t-body-l">테스트 전략</div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-delete"/></svg></span></div>
+      </div>
+    </div>
+    <div class="scrim2"></div>
+    <div class="dialog over" role="alertdialog" style="top:200px;transform:none">
+      <div class="d-title">‘코드 리뷰’ 카테고리를 삭제할까요?</div>
+      <div class="t-body-m var">삭제하면 되돌릴 수 없어요. 이 카테고리로 기록한 질문이 있으면 삭제되지 않아요.</div>
+      <div class="d-actions"><span class="btn btn-text" data-tap>취소</span><span class="btn btn-text danger" data-tap>삭제</span></div>
+    </div>
+  </div>
+  <div class="state-note">Always confirmed (destructive, no undo: re-creating would get a new id). "삭제" = TextButton in <code>error</code>. While <code>DELETE /categories/{id}</code> runs, the dialog closes and the row's two icon buttons are replaced by a 24dp CircularProgressIndicator (row not tappable). Success (200): row removed, sheet subtitle count updated, chip removed from the form; if it was the selected chip, the form's 소분류 selection is cleared (summary → "선택 안 함"). Announce "‘코드 리뷰’ 카테고리를 삭제했어요". Removing the last row → frame 15.</div>
+</div>
+
+<!-- ========== 14. DELETE REFUSED (409 in use) ========== -->
+<div class="state">
+  <div class="state-label">14. 삭제 불가: 이 카테고리를 쓰는 질문이 있음 (409)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface"><svg class="i"><use href="#i-close"/></svg></span><div class="title">질문 추가</div><span class="btn btn-text">저장</span></div>
+    <div class="ctx t-body-s var ellipsis">파랑물류테크 · 1차 면접 · 화상 · 2026.12.18 (금)</div>
+    <div class="scrim"></div>
+    <div class="sheet" role="dialog" aria-label="내 카테고리 관리">
+      <div class="handle" aria-hidden="true"></div>
+      <div class="sheet-head"><span class="t">내 카테고리 관리</span><span class="btn btn-text" data-tap>닫기</span></div>
+      <div class="sheet-sub t-body-m var">직무 질문 · 직접 추가한 카테고리 3개</div>
+      <div class="lock-note"><svg><use href="#i-lock"/></svg><span>기본 카테고리(직무 이해, 전문 지식 등 6개)는 이름을 바꾸거나 삭제할 수 없어요.</span></div>
+      <div class="m-list">
+        <div class="m-row" style="border-bottom:0"><div class="name"><div class="t-body-l ellipsis">시스템 설계</div><div class="t-body-s var">지금 선택한 카테고리</div></div><span class="icon-btn" data-tap aria-label="‘시스템 설계’ 이름 바꾸기"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn" data-tap aria-label="‘시스템 설계’ 삭제"><svg class="i"><use href="#i-delete"/></svg></span></div>
+        <div class="notice" role="status" style="border-bottom:0">
+          <svg><use href="#i-info"/></svg>
+          <div class="grow">
+            <div class="t-body-m" style="font-weight:500">이 카테고리로 기록한 질문이 있어서 지금은 삭제할 수 없어요</div>
+            <div class="t-body-s var" style="margin-top:var(--space-xs)">기록은 그대로 안전해요. 질문들의 카테고리를 다른 것으로 바꾸면 삭제할 수 있어요.</div>
+            <span class="btn btn-text icon-lead" data-tap><svg><use href="#i-category"/></svg>이 카테고리 질문 보기</span>
+          </div>
+        </div>
+        <div style="border-bottom:1px solid var(--color-outline-variant)"></div>
+        <div class="m-row"><div class="name t-body-l ellipsis">코드 리뷰</div><span class="icon-btn" data-tap aria-label="‘코드 리뷰’ 이름 바꾸기"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn" data-tap aria-label="‘코드 리뷰’ 삭제"><svg class="i"><use href="#i-delete"/></svg></span></div>
+        <div class="m-row"><div class="name t-body-l ellipsis">테스트 전략</div><span class="icon-btn" data-tap aria-label="‘테스트 전략’ 이름 바꾸기"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn" data-tap aria-label="‘테스트 전략’ 삭제"><svg class="i"><use href="#i-delete"/></svg></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">409 on DELETE for a user category = "in use" (server: "이 카테고리를 쓰는 질문이 있어 삭제할 수 없습니다." — not shown verbatim). Shown <b>inline under the row</b>, not as an error dialog or SnackBar (a SnackBar would sit behind the modal sheet). Neutral styling on purpose: surfaceContainerHighest box, <code>info_outline</code> in onSurfaceVariant, no error color — nothing went wrong with the user's data. "이 카테고리 질문 보기" pushes 12 (<code>/repeated-questions/{categoryId}</code>, which lists every question in the category) above the form; the form and the sheet keep their state. The notice disappears when another row action starts or the sheet closes. Network/5xx failure instead uses the same slot with <code>error_outline</code> + "삭제하지 못했어요" + "다시 시도".</div>
+</div>
+
+<!-- ========== 15. SHEET EMPTY (DARK) ========== -->
+<div class="state">
+  <div class="state-label">15. 시트 빈 상태 (마지막 카테고리 삭제 후) · 다크</div>
+  <div class="frame dark">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface"><svg class="i"><use href="#i-close"/></svg></span><div class="title">질문 추가</div><span class="btn btn-text">저장</span></div>
+    <div class="ctx t-body-s var ellipsis">파랑물류테크 · 1차 면접 · 화상 · 2026.12.18 (금)</div>
+    <div class="form" style="--tf-bg:var(--color-surface)"><div><div class="tf"><span class="lbl">질문 *</span>입사 후 가장 먼저 해 보고 싶은 일은 무엇인가요?</div></div><div><div class="field-label"><span class="t-title-s">카테고리 *</span><span class="sel var">선택 안 함</span></div></div></div>
+    <div class="scrim"></div>
+    <div class="sheet" role="dialog" aria-label="내 카테고리 관리">
+      <div class="handle" aria-hidden="true"></div>
+      <div class="sheet-head"><span class="t">내 카테고리 관리</span><span class="btn btn-text" data-tap>닫기</span></div>
+      <div class="sheet-sub t-body-m var">기타 질문 · 직접 추가한 카테고리 0개</div>
+      <div class="sheet-empty">
+        <div class="t-title-m">직접 추가한 카테고리가 없어요</div>
+        <div class="t-body-m var">질문 폼의 ‘카테고리 추가’로 만든 카테고리만 여기서 이름을 바꾸거나 삭제할 수 있어요.</div>
+      </div>
+      <div class="lock-note" style="margin-top:0"><svg><use href="#i-lock"/></svg><span>기본 카테고리(처우·연봉, 역질문 등 4개)는 이름을 바꾸거나 삭제할 수 없어요.</span></div>
+    </div>
+  </div>
+  <div class="state-note">Shown only after deleting the last user category while the sheet is open (the "관리" button is hidden when there are none, so the sheet never opens empty). Here the deleted category had been selected, so the form behind shows "선택 안 함". Closing the sheet hides the caption row and "관리" in the form. Dark: notice/empty text on surfaceContainerLow uses onSurface / onSurfaceVariant (10.0 : 1).</div>
 </div>
 
 </div>

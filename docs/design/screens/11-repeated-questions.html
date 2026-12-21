@@ -78,6 +78,8 @@ svg.i48{width:48px;height:48px}
 .row{display:flex;align-items:center;gap:var(--space-sm)}
 .grow{flex:1;min-width:0}
 .t-title-m{font-size:var(--type-title-medium-size);line-height:var(--type-title-medium-line);font-weight:600}
+.t-title-s{font-size:var(--type-title-small-size);line-height:var(--type-title-small-line);font-weight:500}
+.t-body-l{font-size:var(--type-body-large-size);line-height:var(--type-body-large-line)}
 .t-body-m{font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line)}
 .t-body-s{font-size:var(--type-body-small-size);line-height:var(--type-body-small-line)}
 .var{color:var(--color-on-surface-variant)}
@@ -86,6 +88,7 @@ svg.i48{width:48px;height:48px}
 .badge svg{width:16px;height:16px;fill:currentColor}
 .badge.icon{padding-left:6px}
 .b-repeat{background:var(--color-tertiary-container);color:var(--color-on-tertiary-container)}
+.b-single{background:var(--color-surface-container-highest);color:var(--color-on-surface-variant)}
 .b-low{background:var(--color-result-rejected);color:var(--color-on-result-rejected)}
 .b-mid{background:var(--color-result-withdrawn);color:var(--color-on-result-withdrawn)}
 .b-high{background:var(--color-result-passed);color:var(--color-on-result-passed)}
@@ -95,16 +98,28 @@ svg.i48{width:48px;height:48px}
 .btn-filled{background:var(--color-primary);color:var(--color-on-primary)}
 .btn-tonal{background:var(--color-secondary-container);color:var(--color-on-secondary-container)}
 .btn-outlined{background:transparent;border:1px solid var(--color-outline);color:var(--color-primary)}
+.btn-text{background:transparent;color:var(--color-primary);padding:0 var(--space-md)}
 .skel{background:var(--color-surface-container-high);border-radius:var(--shape-extra-small);display:block}
 .state-block{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--space-sm);padding:var(--space-xxl) var(--space-xl)}
 .state-icon{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:var(--space-sm);background:var(--color-surface-container-high);color:var(--color-on-surface-variant)}
 .state-icon.err{background:var(--color-error-container);color:var(--color-on-error-container)}
 .state-block .btn{margin-top:var(--space-md)}
+.state-block .btn + .btn{margin-top:0}
 
 /* ===== Screen-specific (11) ===== */
 .intro{padding:0 var(--space-lg) var(--space-md)}
-.filters{padding-bottom:var(--space-md)}
+.filters{padding-bottom:var(--space-xs)}
 .c-card .stats{display:flex;align-items:center;gap:var(--space-sm);flex-wrap:wrap}
+/* Batch 3: SwitchListTile "회사 1곳만 나온 것도 보기" */
+.sw-row{display:flex;align-items:center;gap:var(--space-lg);min-height:56px;padding:var(--space-xs) var(--space-lg) var(--space-xs) var(--space-lg);margin-bottom:var(--space-xs)}
+.sw-row .txt{flex:1;min-width:0}
+.switch{width:52px;height:32px;border-radius:16px;border:2px solid var(--color-outline);background:var(--color-surface-container-highest);position:relative;flex:none}
+.switch::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:var(--color-outline);top:6px;left:6px}
+.switch.on{background:var(--color-primary);border-color:var(--color-primary)}
+.switch.on::after{width:24px;height:24px;background:var(--color-on-primary);top:2px;left:22px}
+.sec{display:flex;align-items:baseline;gap:var(--space-sm);padding-top:var(--space-sm)}
+.sec:first-child{padding-top:0}
+.divider{height:1px;background:var(--color-outline-variant);margin:0 var(--space-lg) var(--space-md)}
 </style>
 </head>
 <body>
@@ -114,24 +129,25 @@ svg.i48{width:48px;height:48px}
   <symbol id="i-error" viewBox="0 0 24 24"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></symbol>
   <symbol id="i-work" viewBox="0 0 24 24"><path d="M14 6V4h-4v2h4zM4 8v11h16V8H4zm16-2c1.11 0 2 .89 2 2v11c0 1.11-.89 2-2 2H4c-1.11 0-2-.89-2-2l.01-11c0-1.11.88-2 1.99-2h4V4c0-1.11.89-2 2-2h4c1.11 0 2 .89 2 2v2h4z"/></symbol>
   <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></symbol>
+  <symbol id="i-business" viewBox="0 0 24 24"><path d="M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z"/></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24"><path d="M12.36 6l.4 2H18v6h-3.36l-.4-2H7V6h5.36M14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6L14 4z"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
   <symbol id="i-forum" viewBox="0 0 24 24"><path d="M3 4h12v9H7l-4 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M18 8h3v12l-4-3H9v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 </svg>
 
-<h1 class="board-title">11 반복 질문 모아보기 (카테고리별) · batch 2 revision</h1>
-<p class="board-desc">Top-level destination 2 / 4. v1 groups by <b>category</b> (not by similar wording): one card per category the user was asked about at least twice. API: <code>GET /repeated-questions?type=&amp;minCount=2</code> → categoryId, questionType, categoryName, questionCount, companyCount, averageRating, lastAskedAt. Server order is kept (most asked first; ties: lower average first). Company names, the tag filter and the sort sheet from batch 1 are removed (no API support).</p>
+<h1 class="board-title">11 반복 질문 모아보기 (카테고리별) · batch 3 revision (2026-12-21)</h1>
+<p class="board-desc">Top-level destination 2 / 4. v1 groups by <b>category</b> (not by similar wording). <b>Batch 3 change (product decision 2026-12-21):</b> by default only categories asked at <b>2 or more companies</b> are listed; a switch "회사 1곳만 나온 것도 보기" shows all of them, split into two sections. API: <code>GET /repeated-questions?minCount=1[&amp;type=]</code> → categoryId, questionType, categoryName, questionCount, companyCount, averageRating, lastAskedAt. The client loads <code>minCount=1</code> once per type and filters <code>companyCount ≥ 2</code> itself, which gives the hidden count and an instant switch (decisions 43, 48). The backend is changing <code>minCount</code> to count companies; <code>minCount=1</code> returns the same set either way. Server order is kept inside each section.</p>
 <input type="checkbox" id="show-targets"><label class="toggle" for="show-targets">터치 영역 표시 (48dp 대상 요소에 점선)</label>
 
 <div class="board">
 
-<!-- ========== 1. DEFAULT ========== -->
+<!-- ========== 1. DEFAULT (switch off) ========== -->
 <div class="state">
-  <div class="state-label">1. 기본 (전체)</div>
+  <div class="state-label">1. 기본: 회사 2곳 이상만 (스위치 꺼짐)</div>
   <div class="frame">
     <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
     <div class="appbar"><div class="title">반복 질문</div></div>
-    <div class="intro t-body-m var">같은 카테고리에서 2번 이상 받은 질문 · 7개 카테고리</div>
+    <div class="intro t-body-m var">회사 2곳 이상에서 받은 질문 · 6개 카테고리</div>
     <div class="filters">
       <div class="chip-row" role="radiogroup" aria-label="대분류 필터">
         <span class="chip on" data-tap><svg><use href="#i-check"/></svg>전체</span>
@@ -139,6 +155,10 @@ svg.i48{width:48px;height:48px}
         <span class="chip" data-tap>직무</span>
         <span class="chip" data-tap>기타</span>
       </div>
+    </div>
+    <div class="sw-row" data-tap role="switch" aria-checked="false">
+      <div class="txt"><div class="t-body-l">회사 1곳만 나온 것도 보기</div><div class="t-body-s var">회사 1곳에서만 나온 카테고리 3개 숨김</div></div>
+      <span class="switch"></span>
     </div>
     <div class="content">
       <div class="list">
@@ -157,11 +177,6 @@ svg.i48{width:48px;height:48px}
           <div class="stats"><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>3개 회사</span><span class="t-body-s var">질문 4개 · 최근 12.14</span></div>
           <div class="row"><span class="t-body-s var">내 평가 평균</span><span class="badge b-low">2.0 · 불만족</span></div>
         </div>
-        <div class="card c-card" data-tap>
-          <div><div class="t-body-s var">직무 질문</div><div class="t-title-m">전문 지식</div></div>
-          <div class="stats"><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>3개 회사</span><span class="t-body-s var">질문 4개 · 최근 12.14</span></div>
-          <div class="row"><span class="t-body-s var">내 평가 평균</span><span class="badge b-high">4.0 · 만족</span></div>
-        </div>
       </div>
     </div>
     <nav class="navbar">
@@ -171,16 +186,65 @@ svg.i48{width:48px;height:48px}
       <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
     </nav>
   </div>
-  <div class="state-note">Card tap → 12 (categoryId, categoryName, questionType). Server order: questionCount desc, ties averageRating asc (문제 해결 사례 2.0 before 전문 지식 4.0). Remaining (scrolled): 기타 질문 › 처우·연봉 (3개 회사, 질문 3개, 3.0), 인성 질문 › 협업·갈등 (2개 회사, 질문 2개, 3.0), 직무 질문 › 경력·프로젝트 경험 (1개 회사, 질문 2개, 3.5 · 만족).</div>
+  <div class="state-note"><code>SwitchListTile</code> under the chips (whole row is the 48dp+ target). Subtitle shows how many categories the filter hides ({hidden} = items with <code>companyCount == 1</code> in the loaded minCount=1 list for the current type); subtitle hidden when 0. List = loaded items with <code>companyCount ≥ 2</code>, server order. Scrolled remainder: 전문 지식 (3개 회사, 질문 4개, 4.0), 기타 질문 › 처우·연봉 (3개 회사, 질문 3개, 3.0), 인성 질문 › 협업·갈등 (2개 회사, 질문 2개, 3.0). Batch 2's 경력·프로젝트 경험 (1개 회사) is now hidden.</div>
 </div>
 
-<!-- ========== 2. FILTER: 직무 ========== -->
+<!-- ========== 2. SWITCH ON (sections) ========== -->
 <div class="state">
-  <div class="state-label">2. 대분류 필터: 직무</div>
+  <div class="state-label">2. 스위치 켜짐: 전체 카테고리 (스크롤한 상태)</div>
   <div class="frame">
     <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
     <div class="appbar"><div class="title">반복 질문</div></div>
-    <div class="intro t-body-m var">직무 질문 · 3개 카테고리</div>
+    <div class="intro t-body-m var">기록한 질문의 모든 카테고리 · 9개</div>
+    <div class="filters">
+      <div class="chip-row" role="radiogroup" aria-label="대분류 필터">
+        <span class="chip on" data-tap><svg><use href="#i-check"/></svg>전체</span>
+        <span class="chip" data-tap>인성</span>
+        <span class="chip" data-tap>직무</span>
+        <span class="chip" data-tap>기타</span>
+      </div>
+    </div>
+    <div class="sw-row" data-tap role="switch" aria-checked="true">
+      <div class="txt"><div class="t-body-l">회사 1곳만 나온 것도 보기</div></div>
+      <span class="switch on"></span>
+    </div>
+    <div class="content">
+      <div class="list">
+        <div class="card c-card" data-tap>
+          <div><div class="t-body-s var">인성 질문</div><div class="t-title-m">협업·갈등</div></div>
+          <div class="stats"><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>2개 회사</span><span class="t-body-s var">질문 2개 · 최근 12.09</span></div>
+          <div class="row"><span class="t-body-s var">내 평가 평균</span><span class="badge b-mid">3.0 · 보통</span></div>
+        </div>
+        <div class="sec" role="heading" aria-level="2"><span class="t-title-s">회사 1곳에서만 나온 카테고리</span><span class="t-body-s var">3개</span></div>
+        <div class="card c-card" data-tap>
+          <div><div class="t-body-s var">직무 질문</div><div class="t-title-m">경력·프로젝트 경험</div></div>
+          <div class="stats"><span class="badge b-single icon"><svg><use href="#i-business"/></svg>1개 회사</span><span class="t-body-s var">질문 2개 · 최근 12.09</span></div>
+          <div class="row"><span class="t-body-s var">내 평가 평균</span><span class="badge b-high">3.5 · 만족</span></div>
+        </div>
+        <div class="card c-card" data-tap>
+          <div><div class="t-body-s var">직무 질문</div><div class="t-title-m">시스템 설계</div></div>
+          <div class="stats"><span class="badge b-single icon"><svg><use href="#i-business"/></svg>1개 회사</span><span class="t-body-s var">질문 1개 · 최근 12.18</span></div>
+          <div class="row"><span class="t-body-s var">내 평가</span><span class="badge b-low">2.0 · 불만족</span></div>
+        </div>
+      </div>
+    </div>
+    <nav class="navbar">
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div>
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">Two sections, each in server order: (a) header "회사 2곳 이상에서 나온 카테고리 · 6개" at the top of the list (scrolled off here), (b) "회사 1곳에서만 나온 카테고리 · 3개". Section headers only appear when the switch is on <b>and</b> both groups are non-empty. 1-company cards: same layout, but the count badge is <b>neutral</b> (surfaceContainerHighest / onSurfaceVariant, icon <code>business_outlined</code>) instead of the tertiary repeat badge — tertiary keeps meaning "repeated across companies". With <code>questionCount == 1</code> the rating label reads "내 평가" (not "평균"). Last item (scrolled): 인성 질문 › 지원 동기 (1개 회사, 질문 1개, 4.0 · 만족). Tap → 12 as usual.</div>
+</div>
+
+<!-- ========== 3. FILTER 직무 (switch off) ========== -->
+<div class="state">
+  <div class="state-label">3. 대분류 필터: 직무 (스위치 꺼짐)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">반복 질문</div></div>
+    <div class="intro t-body-m var">직무 질문 · 회사 2곳 이상 · 2개 카테고리</div>
     <div class="filters">
       <div class="chip-row" role="radiogroup" aria-label="대분류 필터">
         <span class="chip" data-tap>전체</span>
@@ -188,6 +252,10 @@ svg.i48{width:48px;height:48px}
         <span class="chip on" data-tap><svg><use href="#i-check"/></svg>직무</span>
         <span class="chip" data-tap>기타</span>
       </div>
+    </div>
+    <div class="sw-row" data-tap role="switch" aria-checked="false">
+      <div class="txt"><div class="t-body-l">회사 1곳만 나온 것도 보기</div><div class="t-body-s var">회사 1곳에서만 나온 카테고리 2개 숨김</div></div>
+      <span class="switch"></span>
     </div>
     <div class="content">
       <div class="list">
@@ -201,11 +269,6 @@ svg.i48{width:48px;height:48px}
           <div class="stats"><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>3개 회사</span><span class="t-body-s var">질문 4개 · 최근 12.14</span></div>
           <div class="row"><span class="t-body-s var">내 평가 평균</span><span class="badge b-high">4.0 · 만족</span></div>
         </div>
-        <div class="card c-card" data-tap>
-          <div><div class="t-body-s var">직무 질문</div><div class="t-title-m">경력·프로젝트 경험</div></div>
-          <div class="stats"><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>1개 회사</span><span class="t-body-s var">질문 2개 · 최근 12.09</span></div>
-          <div class="row"><span class="t-body-s var">내 평가 평균</span><span class="badge b-high">3.5 · 만족</span></div>
-        </div>
       </div>
     </div>
     <nav class="navbar">
@@ -215,20 +278,54 @@ svg.i48{width:48px;height:48px}
       <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
     </nav>
   </div>
-  <div class="state-note">Chip → refetch with <code>type=JOB</code> (chips are a fixed enum, single-select; 전체 = no type param). "1개 회사" appears when the same company asked twice (e.g. 1차 and 2차) — minCount counts questions, not companies. 3.5 → label from round half-up = 4 만족.</div>
+  <div class="state-note">Chip → refetch <code>?type=JOB&amp;minCount=1</code>. The switch keeps its value across type changes; the hidden count is per type (here 경력·프로젝트 경험, 시스템 설계). Toggling the switch does <b>not</b> refetch — it only re-filters the loaded list, so it is instant.</div>
 </div>
 
-<!-- ========== 3. EMPTY ========== -->
+<!-- ========== 4. EMPTY: nothing at 2+ companies yet ========== -->
 <div class="state">
-  <div class="state-label">3. 빈 상태: 아직 반복된 카테고리 없음</div>
+  <div class="state-label">4. 빈 상태: 아직 회사 2곳 이상에서 나온 카테고리 없음</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">반복 질문</div></div>
+    <div class="intro t-body-m var">회사 2곳 이상에서 받은 질문 · 0개 카테고리</div>
+    <div class="filters">
+      <div class="chip-row" role="radiogroup" aria-label="대분류 필터">
+        <span class="chip on" data-tap><svg><use href="#i-check"/></svg>전체</span><span class="chip" data-tap>인성</span><span class="chip" data-tap>직무</span><span class="chip" data-tap>기타</span>
+      </div>
+    </div>
+    <div class="sw-row" data-tap role="switch" aria-checked="false">
+      <div class="txt"><div class="t-body-l">회사 1곳만 나온 것도 보기</div><div class="t-body-s var">회사 1곳에서만 나온 카테고리 4개 숨김</div></div>
+      <span class="switch"></span>
+    </div>
+    <div class="content">
+      <div class="state-block" style="padding-top:var(--space-xl)">
+        <div class="state-icon"><svg class="i i48"><use href="#i-forum"/></svg></div>
+        <div class="t-title-m">아직 여러 회사에서 나온 카테고리가 없어요</div>
+        <div class="t-body-m var">지금까지 기록한 질문은 모두 회사 1곳에서만 나왔어요. 다른 회사 면접에서도 같은 카테고리의 질문을 받으면 여기에 모여요.</div>
+        <span class="btn btn-tonal" data-tap>회사 1곳만 나온 것도 보기</span>
+      </div>
+    </div>
+    <nav class="navbar">
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div>
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">Switch off, list loaded, ≥ 1 item but none with <code>companyCount ≥ 2</code> (typical for a new user who logged one or two interviews at one company). Chips and switch stay visible. The tonal button does the same as turning the switch on (sets it on, focus moves to the first card). Different sample data from frames 1–3.</div>
+</div>
+
+<!-- ========== 5. EMPTY: no questions at all ========== -->
+<div class="state">
+  <div class="state-label">5. 빈 상태: 기록한 질문 없음</div>
   <div class="frame">
     <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
     <div class="appbar"><div class="title">반복 질문</div></div>
     <div class="content">
       <div class="state-block" style="padding-top:120px">
         <div class="state-icon"><svg class="i i48"><use href="#i-forum"/></svg></div>
-        <div class="t-title-m">아직 반복된 질문이 없어요</div>
-        <div class="t-body-m var">같은 카테고리의 질문을 2번 이상 기록하면 여기에 모여요. 면접을 볼 때마다 받은 질문을 남겨 보세요.</div>
+        <div class="t-title-m">아직 기록한 질문이 없어요</div>
+        <div class="t-body-m var">면접에서 받은 질문을 남기면, 여러 회사에서 나온 질문이 카테고리별로 여기에 모여요.</div>
         <span class="btn btn-tonal" data-tap>지원 내역으로 가기</span>
       </div>
     </div>
@@ -239,24 +336,29 @@ svg.i48{width:48px;height:48px}
       <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
     </nav>
   </div>
-  <div class="state-note">Shown when 전체 returns []. Intro and filter chips hidden. Button switches to tab 1.</div>
+  <div class="state-note">전체 + <code>minCount=1</code> returns []. Intro, chips and switch hidden (nothing to filter). Button switches to tab 1. Copy changed from batch 2 ("아직 반복된 질문이 없어요"), because with minCount=1 an empty response now means "no questions recorded".</div>
 </div>
 
-<!-- ========== 4. EMPTY FILTERED ========== -->
+<!-- ========== 6. EMPTY FILTERED ========== -->
 <div class="state">
-  <div class="state-label">4. 빈 상태: 필터 결과 없음 (기타)</div>
+  <div class="state-label">6. 빈 상태: 필터 결과 없음 (기타, 숨긴 항목 있음)</div>
   <div class="frame">
     <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
     <div class="appbar"><div class="title">반복 질문</div></div>
-    <div class="intro t-body-m var">기타 질문 · 0개 카테고리</div>
+    <div class="intro t-body-m var">기타 질문 · 회사 2곳 이상 · 0개 카테고리</div>
     <div class="filters">
-      <div class="chip-row"><span class="chip">전체</span><span class="chip">인성</span><span class="chip">직무</span><span class="chip on"><svg><use href="#i-check"/></svg>기타</span></div>
+      <div class="chip-row"><span class="chip" data-tap>전체</span><span class="chip" data-tap>인성</span><span class="chip" data-tap>직무</span><span class="chip on" data-tap><svg><use href="#i-check"/></svg>기타</span></div>
+    </div>
+    <div class="sw-row" data-tap role="switch" aria-checked="false">
+      <div class="txt"><div class="t-body-l">회사 1곳만 나온 것도 보기</div><div class="t-body-s var">회사 1곳에서만 나온 카테고리 1개 숨김</div></div>
+      <span class="switch"></span>
     </div>
     <div class="content">
-      <div class="state-block">
-        <div class="t-title-m">기타 질문 중 반복된 카테고리가 없어요</div>
-        <div class="t-body-m var">처우·연봉, 역질문 같은 기타 질문을 2번 이상 받으면 여기에 보여요.</div>
-        <span class="btn btn-outlined" data-tap>전체 보기</span>
+      <div class="state-block" style="padding-top:var(--space-xl)">
+        <div class="t-title-m">기타 질문은 아직 여러 회사에서 나오지 않았어요</div>
+        <div class="t-body-m var">회사 1곳에서만 나온 기타 질문 카테고리가 1개 있어요.</div>
+        <span class="btn btn-tonal" data-tap>회사 1곳만 나온 것도 보기</span>
+        <span class="btn btn-text" data-tap>전체 보기</span>
       </div>
     </div>
     <nav class="navbar">
@@ -266,18 +368,22 @@ svg.i48{width:48px;height:48px}
       <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
     </nav>
   </div>
-  <div class="state-note">Body examples per type — 인성: "자기소개, 이직 사유 같은 인성 질문을…", 직무: "직무 이해, 전문 지식 같은 직무 질문을…", 기타: as shown. "전체 보기" selects 전체.</div>
+  <div class="state-note">Variant A (shown, hidden &gt; 0): tonal "회사 1곳만 나온 것도 보기" (primary) + TextButton "전체 보기". Variant B (hidden = 0, or switch already on → the type has no questions): title "기타 질문은 아직 기록하지 않았어요", body "처우·연봉, 역질문 같은 기타 질문을 기록하면 여기에 보여요." (인성: "자기소개, 이직 사유 같은…", 직무: "직무 이해, 전문 지식 같은…"), only an OutlinedButton "전체 보기". Different sample data from frames 1–3.</div>
 </div>
 
-<!-- ========== 5. LOADING ========== -->
+<!-- ========== 7. LOADING ========== -->
 <div class="state">
-  <div class="state-label">5. 로딩</div>
+  <div class="state-label">7. 로딩</div>
   <div class="frame" aria-busy="true">
     <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
     <div class="appbar"><div class="title">반복 질문</div></div>
     <div class="intro"><span class="skel" style="width:240px;height:14px"></span></div>
     <div class="filters">
       <div class="chip-row"><span class="chip on"><svg><use href="#i-check"/></svg>전체</span><span class="chip">인성</span><span class="chip">직무</span><span class="chip">기타</span></div>
+    </div>
+    <div class="sw-row" data-tap role="switch" aria-checked="false">
+      <div class="txt"><div class="t-body-l">회사 1곳만 나온 것도 보기</div></div>
+      <span class="switch"></span>
     </div>
     <div class="content">
       <div class="list">
@@ -293,12 +399,12 @@ svg.i48{width:48px;height:48px}
       <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
     </nav>
   </div>
-  <div class="state-note">Filter chips are real (fixed enum) and stay interactive while loading; only the intro and cards are skeletons. On filter change with data already shown: keep old cards + a 4dp LinearProgressIndicator under the chips instead of full skeletons.</div>
+  <div class="state-note">Chips and switch are real and interactive while loading (the switch value applies when data arrives); its subtitle is omitted until the hidden count is known. On filter change with data present: keep old cards + a 4dp LinearProgressIndicator under the switch row.</div>
 </div>
 
-<!-- ========== 6. ERROR ========== -->
+<!-- ========== 8. ERROR ========== -->
 <div class="state">
-  <div class="state-label">6. 오류</div>
+  <div class="state-label">8. 오류</div>
   <div class="frame">
     <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
     <div class="appbar"><div class="title">반복 질문</div></div>
@@ -317,35 +423,40 @@ svg.i48{width:48px;height:48px}
       <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
     </nav>
   </div>
-  <div class="state-note">Network/5xx. If a filter was active, keep the chip row visible above the error so the user can switch back.</div>
+  <div class="state-note">Network/5xx. If a filter was active, keep the chip row visible above the error so the user can switch back. The switch is hidden in the error state (it has nothing to act on); its value is kept.</div>
 </div>
 
-<!-- ========== 7. DARK ========== -->
+<!-- ========== 9. DARK (switch on) ========== -->
 <div class="state">
-  <div class="state-label">7. 다크 테마</div>
+  <div class="state-label">9. 다크 테마 (스위치 켜짐)</div>
   <div class="frame dark">
     <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
     <div class="appbar"><div class="title">반복 질문</div></div>
-    <div class="intro t-body-m var">같은 카테고리에서 2번 이상 받은 질문 · 7개 카테고리</div>
+    <div class="intro t-body-m var">기록한 질문의 모든 카테고리 · 9개</div>
     <div class="filters">
       <div class="chip-row"><span class="chip on"><svg><use href="#i-check"/></svg>전체</span><span class="chip">인성</span><span class="chip">직무</span><span class="chip">기타</span></div>
+    </div>
+    <div class="sw-row">
+      <div class="txt"><div class="t-body-l">회사 1곳만 나온 것도 보기</div></div>
+      <span class="switch on"></span>
     </div>
     <div class="content">
       <div class="list">
         <div class="card c-card">
-          <div><div class="t-body-s var">인성 질문</div><div class="t-title-m">자기소개</div></div>
-          <div class="stats"><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>5개 회사</span><span class="t-body-s var">질문 6개 · 최근 12.14</span></div>
-          <div class="row"><span class="t-body-s var">내 평가 평균</span><span class="badge b-mid">3.3 · 보통</span></div>
+          <div><div class="t-body-s var">기타 질문</div><div class="t-title-m">처우·연봉</div></div>
+          <div class="stats"><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>3개 회사</span><span class="t-body-s var">질문 3개 · 최근 12.11</span></div>
+          <div class="row"><span class="t-body-s var">내 평가 평균</span><span class="badge b-mid">3.0 · 보통</span></div>
         </div>
         <div class="card c-card">
-          <div><div class="t-body-s var">인성 질문</div><div class="t-title-m">이직 사유</div></div>
-          <div class="stats"><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>4개 회사</span><span class="t-body-s var">질문 5개 · 최근 12.14</span></div>
-          <div class="row"><span class="t-body-s var">내 평가 평균</span><span class="badge b-low">1.8 · 불만족</span></div>
+          <div><div class="t-body-s var">인성 질문</div><div class="t-title-m">협업·갈등</div></div>
+          <div class="stats"><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>2개 회사</span><span class="t-body-s var">질문 2개 · 최근 12.09</span></div>
+          <div class="row"><span class="t-body-s var">내 평가 평균</span><span class="badge b-mid">3.0 · 보통</span></div>
         </div>
+        <div class="sec"><span class="t-title-s">회사 1곳에서만 나온 카테고리</span><span class="t-body-s var">3개</span></div>
         <div class="card c-card">
-          <div><div class="t-body-s var">직무 질문</div><div class="t-title-m">문제 해결 사례</div></div>
-          <div class="stats"><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>3개 회사</span><span class="t-body-s var">질문 4개 · 최근 12.14</span></div>
-          <div class="row"><span class="t-body-s var">내 평가 평균</span><span class="badge b-low">2.0 · 불만족</span></div>
+          <div><div class="t-body-s var">직무 질문</div><div class="t-title-m">경력·프로젝트 경험</div></div>
+          <div class="stats"><span class="badge b-single icon"><svg><use href="#i-business"/></svg>1개 회사</span><span class="t-body-s var">질문 2개 · 최근 12.09</span></div>
+          <div class="row"><span class="t-body-s var">내 평가 평균</span><span class="badge b-high">3.5 · 만족</span></div>
         </div>
       </div>
     </div>
@@ -356,6 +467,7 @@ svg.i48{width:48px;height:48px}
       <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
     </nav>
   </div>
+  <div class="state-note">Dark tokens: switch on = primary track / onPrimary thumb; neutral 1-company badge = #33353A / #C4C6D0 (7.21 : 1); tertiary repeat badge 7.25 : 1. Scrolled to the section boundary, as in frame 2.</div>
 </div>
 
 </div>
