@@ -7,10 +7,10 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 public record ApplicationCreateRequest(
-        @NotBlank(message = "회사명은 필수입니다.") String companyName,
-        @NotBlank(message = "포지션은 필수입니다.") String position,
+        @Size(max = 100, message = "회사명은 100자 이하로 입력하세요") @NotBlank(message = "회사명은 필수입니다.") String companyName,
+        @Size(max = 100, message = "포지션은 100자 이하로 입력하세요") @NotBlank(message = "포지션은 필수입니다.") String position,
         @NotNull(message = "지원 경로는 필수입니다.") ApplicationSource source,
-        String jobPostingUrl,
+        @Size(max = 2000, message = "공고 링크는 2000자 이하로 입력하세요") String jobPostingUrl,
         LocalDate deadline,
         LocalDate appliedAt,
         @NotNull(message = "단계는 필수입니다.") StageType stageType,

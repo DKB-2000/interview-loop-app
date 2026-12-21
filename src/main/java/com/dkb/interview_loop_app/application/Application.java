@@ -17,15 +17,16 @@ public class Application {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String companyName;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String position;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ApplicationSource source;
+    @Column(length = 2000)
     private String jobPostingUrl;
     private LocalDate deadline;
     private LocalDate appliedAt;

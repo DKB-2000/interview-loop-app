@@ -118,4 +118,22 @@ class ApplicationControllerTest {
                         .content(body))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    @DisplayName("회사명이 100자를 넘으면 400과 회사명 에러를 응답하고, Service는 호출하지 않는다")
+    void create_companyNameTooLong() throws Exception {
+        // given
+        String body = """
+            {"companyName": "%s", "position": "백엔드 개발자", "source": "WANTED", "stageType": "APPLIED"}
+            """.formatted("가".repeat(101));
+
+        // when & then
+        mockMvc.perform(post("/applications")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.companyName").value("회사명은 100자 이하로 입력하세요"));
+
+        then(applicationService).shouldHaveNoInteractions();
+    }
 }

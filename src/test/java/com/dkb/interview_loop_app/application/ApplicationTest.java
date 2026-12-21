@@ -53,6 +53,4 @@ class ApplicationTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
-
-
 }
