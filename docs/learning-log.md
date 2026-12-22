@@ -251,6 +251,13 @@
 **5. 테스트를 다른 클래스 파일에 붙여 넣음**
 - Controller 테스트를 도메인 단위 테스트(`ApplicationTest`)에 붙여 `cannot find symbol` → `ApplicationControllerTest`로 이동. `@WebMvcTest` 설정(MockMvc, `@MockitoBean`)이 있는 클래스에 있어야 한다.
 
+**6. 에뮬레이터에서 앱 첫 실행이 계속 실패 (12-22)**
+- ① NDK 28.2가 없어 빌드 실패: Gradle이 자동 설치를 시도했지만 새 Android CLI의 패키지 이름 형식(`ndk/버전`)과 맞지 않아 실패. `android sdk install ndk/28.2.13676358`으로 직접 설치.
+- ② Android Studio가 Windows 데스크톱(`--device-id=windows`)으로 실행: 에뮬레이터가 꺼져 있어 기본 대상이 Windows가 됨. 상단 기기 목록에서 에뮬레이터를 골라야 한다.
+- ③ `url_launcher_android:compileDebugKotlin`에서 "Could not close incremental caches": 플러그인 소스(C: Pub 캐시)와 빌드 폴더(D:)가 다른 드라이브라 Kotlin 증분 캐시가 깨짐. `android/gradle.properties`에 `kotlin.incremental=false` (Flutter 959532a).
+- ④ 앱이 검은 화면 뒤 종료: 디버그 실행은 디버거 연결까지 일시정지(`--start-paused`)인데, 그사이 터치 입력에 5초간 응답하지 못해 ANR로 종료. 설치된 앱을 직접 실행하니 정상.
+- 배운 것: "안 된다"일 때는 로그(`idea.log`의 실행 명령, `adb logcat`의 ANR/FATAL)부터 본다. 이번 네 가지는 원인이 모두 달랐다.
+
 ### 면접 대비: 내가 설명할 수 있어야 하는 것
 
 **Q1. 임베딩과 "768차원"은 무엇인가?**
