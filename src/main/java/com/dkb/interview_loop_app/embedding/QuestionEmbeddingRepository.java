@@ -21,4 +21,14 @@ public interface QuestionEmbeddingRepository extends JpaRepository<QuestionEmbed
             limit :limit
             """, nativeQuery = true)
     List<SimilarQuestion> findMostSimilar(@Param("questionId") Long questionId, @Param("limit") int limit);
+
+    // 벡터가 없거나, 다른 모델로 만든 벡터만 있는 질문의 id (서버 시작 시 보충용)
+    @Query("""
+            select q.id from Question q
+            where not exists (
+                select 1 from QuestionEmbedding e
+                where e.questionId = q.id and e.model = :model)
+            order by q.id
+            """)
+    List<Long> findQuestionIdsNeedingEmbedding(@Param("model") String model);
 }
