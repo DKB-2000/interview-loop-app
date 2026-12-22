@@ -27,6 +27,7 @@ Read one recorded interview question: what was asked, its category, how well I t
    - The batch-1 hint "1~2점 질문은 약점 노트에 모여요" is **removed** until 13 has an API (decisions 30).
 6. **내 답변** block: label `titleSmall` onSurfaceVariant; `answer` `bodyLarge`, preserves line breaks. Empty/null: `bodyMedium` onSurfaceVariant "아직 답변을 적지 않았어요" + `TextButton` "답변 쓰기" (opens 10 edit, focus on answer).
 7. **Category link card** (top `xl`): container `tertiaryContainer`, radius `medium`, min height 64, padding `md` / `lg` left / `sm` right; `repeat` icon 24; title `titleSmall` "‘{categoryName}’ 질문 모아보기"; subtitle `bodySmall` "다른 회사 {n}곳에서도 이 카테고리 질문을 받았어요"; trailing `chevron_right`. Whole card is one tap target → 12. Hidden when n = 0, while loading, on error, or when `fromCategoryId == categoryId`.
+7b. **(Proposal, batch 5 — not built)** "비슷한 질문 후보" section after the link card. Specified in `16-similar-questions.md` §A; implement only when `GET /questions/{id}/similar` exists and the owner approves.
 8. **Pager bar** (bottom, height 72, top border `outlineVariant`): `TextButton.icon` "이전 질문" · "{i} / {total}" `bodyMedium` onSurfaceVariant · `TextButton.icon` "다음 질문" (icon trailing). Disabled at ends. Hidden without `sequence` or when total = 1.
 
 ### Delete dialog (frame 3)

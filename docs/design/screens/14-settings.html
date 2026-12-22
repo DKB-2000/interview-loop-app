@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>14 설정 · 15 회원 탈퇴 · interview-loop</title>
+<style>
+/* ===== Tokens (docs/design/tokens.md v1) — identical block in every screen file ===== */
+:root{
+  --color-primary:#415F91;--color-on-primary:#FFFFFF;--color-primary-container:#D6E3FF;--color-on-primary-container:#284777;
+  --color-secondary:#565F71;--color-on-secondary:#FFFFFF;--color-secondary-container:#DAE2F9;--color-on-secondary-container:#3E4759;
+  --color-tertiary:#705575;--color-on-tertiary:#FFFFFF;--color-tertiary-container:#FAD8FD;--color-on-tertiary-container:#573E5C;
+  --color-error:#BA1A1A;--color-on-error:#FFFFFF;--color-error-container:#FFDAD6;--color-on-error-container:#93000A;
+  --color-surface:#F9F9FF;--color-on-surface:#191C20;--color-on-surface-variant:#44474E;
+  --color-surface-container-lowest:#FFFFFF;--color-surface-container-low:#F3F3FA;--color-surface-container:#EDEDF4;--color-surface-container-high:#E7E8EE;--color-surface-container-highest:#E2E2E9;
+  --color-outline:#74777F;--color-outline-variant:#C4C6D0;
+  --color-inverse-surface:#2E3036;--color-inverse-on-surface:#F0F0F7;--color-inverse-primary:#AAC7FF;
+  --color-result-in-progress:#D6E3FF;--color-on-result-in-progress:#284777;
+  --color-result-passed:#CDEDA3;--color-on-result-passed:#354E16;
+  --color-result-rejected:#FFDAD6;--color-on-result-rejected:#93000A;
+  --color-result-withdrawn:#E2E2E9;--color-on-result-withdrawn:#44474E;
+  --color-success:#4C662B;
+  --font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --type-headline-small-size:24px;--type-headline-small-line:32px;
+  --type-title-large-size:22px;--type-title-large-line:28px;
+  --type-title-medium-size:16px;--type-title-medium-line:24px;
+  --type-title-small-size:14px;--type-title-small-line:20px;
+  --type-body-large-size:16px;--type-body-large-line:24px;
+  --type-body-medium-size:14px;--type-body-medium-line:20px;
+  --type-body-small-size:12px;--type-body-small-line:16px;
+  --type-label-large-size:14px;--type-label-large-line:20px;
+  --type-label-medium-size:12px;--type-label-medium-line:16px;
+  --space-xxs:2px;--space-xs:4px;--space-sm:8px;--space-md:12px;--space-lg:16px;--space-xl:24px;--space-xxl:32px;
+  --shape-extra-small:4px;--shape-small:8px;--shape-medium:12px;--shape-large:16px;--shape-extra-large:28px;--shape-full:9999px;
+}
+.dark{
+  --color-primary:#AAC7FF;--color-on-primary:#0A305F;--color-primary-container:#284777;--color-on-primary-container:#D6E3FF;
+  --color-secondary:#BEC6DC;--color-on-secondary:#283141;--color-secondary-container:#3E4759;--color-on-secondary-container:#DAE2F9;
+  --color-tertiary:#DDBCE0;--color-on-tertiary:#3F2844;--color-tertiary-container:#573E5C;--color-on-tertiary-container:#FAD8FD;
+  --color-error:#FFB4AB;--color-on-error:#690005;--color-error-container:#93000A;--color-on-error-container:#FFDAD6;
+  --color-surface:#111318;--color-on-surface:#E2E2E9;--color-on-surface-variant:#C4C6D0;
+  --color-surface-container-lowest:#0C0E13;--color-surface-container-low:#191C20;--color-surface-container:#1D2024;--color-surface-container-high:#282A2F;--color-surface-container-highest:#33353A;
+  --color-outline:#8E9099;--color-outline-variant:#44474E;
+  --color-inverse-surface:#E2E2E9;--color-inverse-on-surface:#2E3036;--color-inverse-primary:#415F91;
+  --color-result-in-progress:#284777;--color-on-result-in-progress:#D6E3FF;
+  --color-result-passed:#354E16;--color-on-result-passed:#CDEDA3;
+  --color-result-rejected:#93000A;--color-on-result-rejected:#FFDAD6;
+  --color-result-withdrawn:#33353A;--color-on-result-withdrawn:#C4C6D0;
+  --color-success:#B1D18A;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#D5D6DB;font-family:var(--font-family);color:#1b1b1f}
+h1.board-title{font:600 20px/28px var(--font-family);margin:0 0 4px}
+p.board-desc{font:400 13px/20px var(--font-family);margin:0 0 16px;max-width:1100px}
+.toggle{font:500 13px var(--font-family);display:inline-flex;gap:6px;align-items:center;margin-bottom:20px}
+#show-targets:checked ~ .board [data-tap]{outline:2px dashed #D0006F;outline-offset:-2px}
+.board{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.state{width:360px;display:flex;flex-direction:column;gap:8px}
+.state-label{font:600 14px/20px var(--font-family)}
+.state-note{font:400 12px/18px var(--font-family);color:#333}
+.frame{width:360px;height:800px;position:relative;overflow:hidden;border-radius:20px;box-shadow:0 0 0 1px #9a9aa2;background:var(--color-surface);color:var(--color-on-surface);display:flex;flex-direction:column;font-family:var(--font-family)}
+.statusbar{height:24px;flex:none;padding:0 var(--space-lg);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;color:var(--color-on-surface-variant)}
+.appbar{height:64px;flex:none;display:flex;align-items:center;padding:0 var(--space-xs)}
+.appbar .title{flex:1;min-width:0;font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500;padding:0 var(--space-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .icon-btn + .title{padding-left:var(--space-xs)}
+.content{flex:1;min-height:0;overflow:hidden;position:relative}
+svg.i{width:24px;height:24px;fill:currentColor;flex:none}
+svg.i48{width:48px;height:48px}
+.icon-btn{width:48px;height:48px;flex:none;border-radius:var(--shape-full);display:inline-flex;align-items:center;justify-content:center;color:var(--color-on-surface-variant)}
+.icon-btn.on-surface{color:var(--color-on-surface)}
+.navbar{height:80px;flex:none;background:var(--color-surface-container);display:flex;padding-top:12px}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:var(--type-label-medium-size);line-height:var(--type-label-medium-line);font-weight:500;color:var(--color-on-surface-variant)}
+.nav-ind{width:64px;height:32px;border-radius:var(--shape-full);display:flex;align-items:center;justify-content:center}
+.nav-item.on{color:var(--color-on-surface);font-weight:600}
+.nav-item.on .nav-ind{background:var(--color-secondary-container);color:var(--color-on-secondary-container)}
+.t-headline-s{font-size:var(--type-headline-small-size);line-height:var(--type-headline-small-line);font-weight:600}
+.t-title-l{font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500}
+.t-title-m{font-size:var(--type-title-medium-size);line-height:var(--type-title-medium-line);font-weight:600}
+.t-title-s{font-size:var(--type-title-small-size);line-height:var(--type-title-small-line);font-weight:500}
+.t-body-l{font-size:var(--type-body-large-size);line-height:var(--type-body-large-line)}
+.t-body-m{font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line)}
+.t-body-s{font-size:var(--type-body-small-size);line-height:var(--type-body-small-line)}
+.var{color:var(--color-on-surface-variant)}
+.grow{flex:1;min-width:0}
+.row{display:flex;align-items:center;gap:var(--space-sm)}
+.btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);padding:0 var(--space-xl);border-radius:var(--shape-full);border:0;font-family:inherit;font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;white-space:nowrap;flex:none}
+.btn svg{width:18px;height:18px;fill:currentColor}
+.btn.icon-lead{padding-left:var(--space-lg)}
+.btn-filled{background:var(--color-primary);color:var(--color-on-primary)}
+.btn-text{background:transparent;color:var(--color-primary);padding:0 var(--space-md)}
+.btn-text.danger{color:var(--color-error)}
+.btn-danger{background:var(--color-error);color:var(--color-on-error)}
+.btn.disabled{background:color-mix(in srgb,var(--color-on-surface) 12%,transparent);color:color-mix(in srgb,var(--color-on-surface) 38%,transparent)}
+.btn.block{width:100%}
+.skel{background:var(--color-surface-container-high);border-radius:var(--shape-extra-small);display:block}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:5}
+.dialog{position:absolute;left:var(--space-xl);right:var(--space-xl);top:50%;transform:translateY(-50%);z-index:6;background:var(--color-surface-container-high);border-radius:var(--shape-extra-large);padding:var(--space-xl)}
+.dialog .d-title{font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500;margin-bottom:var(--space-md)}
+.dialog .d-actions{display:flex;justify-content:flex-end;gap:var(--space-sm);margin-top:var(--space-xl)}
+.snackbar{position:absolute;left:var(--space-sm);right:var(--space-sm);bottom:var(--space-lg);z-index:7;min-height:48px;display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-xs) var(--space-xs) var(--space-xs) var(--space-lg);border-radius:var(--shape-extra-small);background:var(--color-inverse-surface);color:var(--color-inverse-on-surface);font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line)}
+.snackbar .act{color:var(--color-inverse-primary);font-weight:500;font-size:var(--type-label-large-size);padding:0 var(--space-md);height:40px;display:inline-flex;align-items:center}
+
+/* ===== Screen-specific (14 / 15) ===== */
+.sub{padding:var(--space-lg) var(--space-lg) var(--space-sm)}           /* section header: titleSmall onSurfaceVariant */
+.tile{display:flex;align-items:center;gap:var(--space-lg);min-height:56px;padding:var(--space-sm) var(--space-xl) var(--space-sm) var(--space-lg)}
+.tile.two{min-height:72px}
+.tile .lead{color:var(--color-on-surface-variant);display:flex}
+.tile .trail{color:var(--color-on-surface-variant);display:flex;align-items:center}
+.divider{height:1px;background:var(--color-outline-variant);margin:var(--space-sm) 0}
+.footnote{padding:var(--space-lg) var(--space-lg) 0}
+.page{padding:0 var(--space-lg)}
+.bul{display:flex;gap:var(--space-sm);align-items:flex-start;padding:var(--space-xs) 0}
+.bul svg{width:20px;height:20px;fill:var(--color-on-surface-variant);flex:none;margin-top:2px}
+.notice{display:flex;gap:var(--space-md);align-items:flex-start;padding:var(--space-md) var(--space-lg);border-radius:var(--shape-small);background:var(--color-surface-container-highest)}
+.notice svg{width:20px;height:20px;fill:var(--color-on-surface-variant);flex:none;margin-top:2px}
+.cb-row{display:flex;align-items:center;gap:var(--space-md);min-height:56px;padding:var(--space-sm) 0}
+.cb{width:18px;height:18px;border-radius:2px;border:2px solid var(--color-on-surface-variant);flex:none;margin:15px;display:flex;align-items:center;justify-content:center}
+.cb.on{background:var(--color-primary);border-color:var(--color-primary)}
+.cb.on svg{width:16px;height:16px;fill:var(--color-on-primary)}
+.bottom-bar{flex:none;padding:var(--space-md) var(--space-lg) var(--space-lg);background:var(--color-surface)}
+.lic-card{background:var(--color-surface-container-low);border-radius:var(--shape-medium);padding:var(--space-lg) var(--space-lg) var(--space-xs);display:flex;flex-direction:column;gap:var(--space-xs)}
+.kv{display:grid;grid-template-columns:72px 1fr;gap:var(--space-xxs) var(--space-sm)}
+.link-row{display:flex;align-items:center;gap:var(--space-sm);min-height:48px;color:var(--color-primary);font-size:var(--type-label-large-size);font-weight:500}
+.link-row svg{width:18px;height:18px;fill:currentColor}
+.spinner{width:18px;height:18px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+  <symbol id="i-work" viewBox="0 0 24 24"><path d="M14 6V4h-4v2h4zM4 8v11h16V8H4zm16-2c1.11 0 2 .89 2 2v11c0 1.11-.89 2-2 2H4c-1.11 0-2-.89-2-2l.01-11c0-1.11.88-2 1.99-2h4V4c0-1.11.89-2 2-2h4c1.11 0 2 .89 2 2v2h4z"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M12.36 6l.4 2H18v6h-3.36l-.4-2H7V6h5.36M14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6L14 4z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
+  <symbol id="i-account" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM7.07 18.28c.43-.9 3.05-1.78 4.93-1.78s4.51.88 4.93 1.78A7.893 7.893 0 0 1 12 20c-1.86 0-3.57-.64-4.93-1.72zm11.29-1.45c-1.43-1.74-4.9-2.33-6.36-2.33s-4.93.59-6.36 2.33A7.95 7.95 0 0 1 4 12c0-4.41 3.59-8 8-8s8 3.59 8 8c0 1.82-.62 3.49-1.64 4.83zM12 6c-1.94 0-3.5 1.56-3.5 3.5S10.06 13 12 13s3.5-1.56 3.5-3.5S13.94 6 12 6zm0 5c-.83 0-1.5-.67-1.5-1.5S11.17 8 12 8s1.5.67 1.5 1.5S12.83 11 12 11z"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></symbol>
+  <symbol id="i-person-remove" viewBox="0 0 24 24"><path d="M14 8c0-2.21-1.79-4-4-4S6 5.79 6 8s1.79 4 4 4 4-1.79 4-4zm-2 0c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zM2 18v2h16v-2c0-2.66-5.33-4-8-4s-8 1.34-8 4zm2 0c.2-.71 3.3-2 6-2 2.69 0 5.78 1.28 6 2H4zm13-8h6v2h-6z"/></symbol>
+  <symbol id="i-privacy" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm7 10c0 4.52-2.98 8.69-7 9.93-4.02-1.24-7-5.41-7-9.93V6.3l7-3.11 7 3.11V11zm-8-4h2v2h-2zm0 4h2v6h-2z"/></symbol>
+  <symbol id="i-desc" viewBox="0 0 24 24"><path d="M8 16h8v2H8zm0-4h8v2H8zm6-10H6c-1.1 0-2 .9-2 2v16c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="i-remove-c" viewBox="0 0 24 24"><path d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1zM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7z"/></symbol>
+  <symbol id="i-error" viewBox="0 0 24 24"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+</svg>
+
+<h1 class="board-title">14 설정 · 15 회원 탈퇴 · 오픈소스 라이선스 · batch 5 (2026-12-22)</h1>
+<p class="board-desc">Top-level destination 4 / 4. Kept minimal: account (planned, auth not built), privacy policy, open-source licenses, app version. No theme/notification/language settings (the app has none to offer; decision 66). <b>Auth is not built</b>: the account section, logout and 회원 탈퇴 are planned UI; every endpoint they need is an API gap in <code>handoff/14-settings.md</code>. Frame 2 is what the current (pre-auth) build ships. Screen 15 (account deletion) is designed in this file because it is part of the settings flow (decision 67).</p>
+<input type="checkbox" id="show-targets"><label class="toggle" for="show-targets">터치 영역 표시 (48dp 대상 요소에 점선)</label>
+
+<div class="board">
+
+<!-- ========== 1. DEFAULT (signed in) ========== -->
+<div class="state">
+  <div class="state-label">1. 기본 (로그인 상태 · 인증 도입 후)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">설정</div></div>
+    <div class="content">
+      <div class="sub t-title-s var" role="heading">계정</div>
+      <div class="tile two" aria-label="로그인한 계정, haneul.dev@example.com">
+        <span class="lead"><svg class="i"><use href="#i-account"/></svg></span>
+        <div class="grow"><div class="t-body-l" style="overflow-wrap:anywhere">haneul.dev@example.com</div><div class="t-body-m var">로그인한 계정</div></div>
+      </div>
+      <div class="tile" data-tap role="button">
+        <span class="lead"><svg class="i"><use href="#i-logout"/></svg></span>
+        <div class="grow t-body-l">로그아웃</div>
+      </div>
+      <div class="tile" data-tap role="button">
+        <span class="lead"><svg class="i"><use href="#i-person-remove"/></svg></span>
+        <div class="grow t-body-l">회원 탈퇴</div>
+        <span class="trail"><svg class="i"><use href="#i-chev-r"/></svg></span>
+      </div>
+      <div class="divider"></div>
+      <div class="sub t-title-s var" role="heading">정보</div>
+      <div class="tile" data-tap role="link">
+        <span class="lead"><svg class="i"><use href="#i-privacy"/></svg></span>
+        <div class="grow t-body-l">개인정보처리방침</div>
+        <span class="trail"><svg class="i"><use href="#i-open"/></svg></span>
+      </div>
+      <div class="tile" data-tap role="button">
+        <span class="lead"><svg class="i"><use href="#i-desc"/></svg></span>
+        <div class="grow t-body-l">오픈소스 라이선스</div>
+        <span class="trail"><svg class="i"><use href="#i-chev-r"/></svg></span>
+      </div>
+      <div class="tile">
+        <span class="lead"><svg class="i"><use href="#i-info"/></svg></span>
+        <div class="grow t-body-l">앱 버전</div>
+        <span class="t-body-m var">1.0.0 (1)</span>
+      </div>
+    </div>
+    <nav class="navbar">
+      <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div>
+      <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div>
+      <div class="nav-item on" data-tap><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note"><code>ListView</code> of <code>ListTile</code>s with two section headers. Account row is display-only (no chevron, not tappable). 로그아웃 → dialog (frame 5). 회원 탈퇴 → push 15 (frame 6). 개인정보처리방침 opens the external https page (<code>url_launcher</code>, <code>LaunchMode.externalApplication</code>); <code>open_in_new</code> tells users they leave the app. 앱 버전 from <code>package_info_plus</code> "{version} ({buildNumber})", not tappable. The email is sample data; the field that carries it is an API gap.</div>
+</div>
+
+<!-- ========== 2. PRE-AUTH BUILD ========== -->
+<div class="state">
+  <div class="state-label">2. 인증 도입 전 (현재 빌드)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">설정</div></div>
+    <div class="content">
+      <div class="sub t-title-s var" role="heading">정보</div>
+      <div class="tile" data-tap role="link"><span class="lead"><svg class="i"><use href="#i-privacy"/></svg></span><div class="grow t-body-l">개인정보처리방침</div><span class="trail"><svg class="i"><use href="#i-open"/></svg></span></div>
+      <div class="tile" data-tap role="button"><span class="lead"><svg class="i"><use href="#i-desc"/></svg></span><div class="grow t-body-l">오픈소스 라이선스</div><span class="trail"><svg class="i"><use href="#i-chev-r"/></svg></span></div>
+      <div class="tile"><span class="lead"><svg class="i"><use href="#i-info"/></svg></span><div class="grow t-body-l">앱 버전</div><span class="t-body-m var">0.1.0 (3)</span></div>
+    </div>
+    <nav class="navbar">
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div>
+      <div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">What the developer can build <b>now</b>. The whole 계정 section and its divider are omitted (not disabled): there is no account yet, and a disabled "회원 탈퇴" would suggest a feature that does not exist. A Play release must not ship in this state, because sign-up requires in-app deletion (decision 67). If the privacy-policy URL is not decided yet, hide that row too in debug builds only.</div>
+</div>
+
+<!-- ========== 3. ACCOUNT LOADING ========== -->
+<div class="state">
+  <div class="state-label">3. 계정 정보 로딩</div>
+  <div class="frame" aria-busy="true">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">설정</div></div>
+    <div class="content">
+      <div class="sub t-title-s var">계정</div>
+      <div class="tile two"><span class="lead"><svg class="i"><use href="#i-account"/></svg></span><div class="grow" style="display:flex;flex-direction:column;gap:8px"><span class="skel" style="width:200px;height:16px"></span><span class="skel" style="width:96px;height:12px"></span></div></div>
+      <div class="tile" data-tap><span class="lead"><svg class="i"><use href="#i-logout"/></svg></span><div class="grow t-body-l">로그아웃</div></div>
+      <div class="tile" data-tap><span class="lead"><svg class="i"><use href="#i-person-remove"/></svg></span><div class="grow t-body-l">회원 탈퇴</div><span class="trail"><svg class="i"><use href="#i-chev-r"/></svg></span></div>
+      <div class="divider"></div>
+      <div class="sub t-title-s var">정보</div>
+      <div class="tile" data-tap><span class="lead"><svg class="i"><use href="#i-privacy"/></svg></span><div class="grow t-body-l">개인정보처리방침</div><span class="trail"><svg class="i"><use href="#i-open"/></svg></span></div>
+      <div class="tile" data-tap><span class="lead"><svg class="i"><use href="#i-desc"/></svg></span><div class="grow t-body-l">오픈소스 라이선스</div><span class="trail"><svg class="i"><use href="#i-chev-r"/></svg></span></div>
+      <div class="tile"><span class="lead"><svg class="i"><use href="#i-info"/></svg></span><div class="grow t-body-l">앱 버전</div><span class="t-body-m var">1.0.0 (1)</span></div>
+    </div>
+    <nav class="navbar"><div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div><div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div><div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div><div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div></nav>
+  </div>
+  <div class="state-note">Only the account row waits for data (two skeleton bars). Everything else is local and renders at once; 로그아웃 and 회원 탈퇴 stay enabled because they don't depend on the profile. If the login identifier is cached locally after sign-in, show it immediately and skip this state.</div>
+</div>
+
+<!-- ========== 4. ACCOUNT ERROR ========== -->
+<div class="state">
+  <div class="state-label">4. 계정 정보 오류</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">설정</div></div>
+    <div class="content">
+      <div class="sub t-title-s var">계정</div>
+      <div class="tile two">
+        <span class="lead" style="color:var(--color-error)"><svg class="i"><use href="#i-error"/></svg></span>
+        <div class="grow"><div class="t-body-l">계정 정보를 불러오지 못했어요</div><div class="t-body-m var">로그아웃과 탈퇴는 그대로 할 수 있어요</div></div>
+      </div>
+      <div style="padding:0 var(--space-lg) var(--space-xs) 56px"><span class="btn btn-text icon-lead" data-tap style="margin-left:-12px"><svg><use href="#i-refresh"/></svg>다시 시도</span></div>
+      <div class="tile" data-tap><span class="lead"><svg class="i"><use href="#i-logout"/></svg></span><div class="grow t-body-l">로그아웃</div></div>
+      <div class="tile" data-tap><span class="lead"><svg class="i"><use href="#i-person-remove"/></svg></span><div class="grow t-body-l">회원 탈퇴</div><span class="trail"><svg class="i"><use href="#i-chev-r"/></svg></span></div>
+      <div class="divider"></div>
+      <div class="sub t-title-s var">정보</div>
+      <div class="tile" data-tap><span class="lead"><svg class="i"><use href="#i-privacy"/></svg></span><div class="grow t-body-l">개인정보처리방침</div><span class="trail"><svg class="i"><use href="#i-open"/></svg></span></div>
+      <div class="tile" data-tap><span class="lead"><svg class="i"><use href="#i-desc"/></svg></span><div class="grow t-body-l">오픈소스 라이선스</div><span class="trail"><svg class="i"><use href="#i-chev-r"/></svg></span></div>
+      <div class="tile"><span class="lead"><svg class="i"><use href="#i-info"/></svg></span><div class="grow t-body-l">앱 버전</div><span class="t-body-m var">1.0.0 (1)</span></div>
+    </div>
+    <nav class="navbar"><div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div><div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div><div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div><div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div></nav>
+  </div>
+  <div class="state-note">Inline, not full-screen: one failed row must not hide the privacy policy or the deletion path (Play requires deletion to stay reachable). Icon <code>error_outline</code> in <code>error</code> + text, so it is not color alone. 401 (session expired) is not this state: the app's global auth handling sends the user to 02 로그인 (API gap).</div>
+</div>
+
+<!-- ========== 5. LOGOUT DIALOG ========== -->
+<div class="state">
+  <div class="state-label">5. 로그아웃 확인</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">설정</div></div>
+    <div class="content">
+      <div class="sub t-title-s var">계정</div>
+      <div class="tile two"><span class="lead"><svg class="i"><use href="#i-account"/></svg></span><div class="grow"><div class="t-body-l">haneul.dev@example.com</div><div class="t-body-m var">로그인한 계정</div></div></div>
+      <div class="tile"><span class="lead"><svg class="i"><use href="#i-logout"/></svg></span><div class="grow t-body-l">로그아웃</div></div>
+    </div>
+    <div class="scrim"></div>
+    <div class="dialog" role="alertdialog">
+      <div class="d-title">로그아웃할까요?</div>
+      <div class="t-body-m var">기록은 서버에 그대로 남아 있어요. 다시 로그인하면 이어서 볼 수 있어요.</div>
+      <div class="d-actions"><span class="btn btn-text" data-tap>취소</span><span class="btn btn-text" data-tap>로그아웃</span></div>
+    </div>
+  </div>
+  <div class="state-note"><code>AlertDialog</code>. 로그아웃 is <b>not</b> red: nothing is destroyed. On confirm: call the logout endpoint if one exists (API gap), always clear the stored token locally even if that call fails, clear in-memory caches/ViewModels, then <code>go('/login')</code> replacing the whole stack. No SnackBar (the login screen is the feedback).</div>
+</div>
+
+<!-- ========== 6. ACCOUNT DELETION (15), unchecked ========== -->
+<div class="state">
+  <div class="state-label">6. 15 회원 탈퇴 (확인 전)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title">회원 탈퇴</div></div>
+    <div class="content">
+      <div class="page">
+        <div class="t-headline-s" style="padding-top:var(--space-sm)">탈퇴하면 모든 기록이 삭제돼요</div>
+        <div class="t-body-m var" style="padding:var(--space-sm) 0 var(--space-lg)">haneul.dev@example.com 계정과 함께 아래 기록이 모두 지워져요.</div>
+        <div class="bul t-body-l"><svg><use href="#i-remove-c"/></svg><span>지원 내역과 면접 기록</span></div>
+        <div class="bul t-body-l"><svg><use href="#i-remove-c"/></svg><span>질문, 내 답변, 자기 평가</span></div>
+        <div class="bul t-body-l"><svg><use href="#i-remove-c"/></svg><span>직접 추가한 카테고리</span></div>
+        <div class="bul t-body-l"><svg><use href="#i-remove-c"/></svg><span>로그인 정보</span></div>
+        <div class="notice" style="margin-top:var(--space-lg)"><svg><use href="#i-info"/></svg><div class="t-body-m var">삭제한 기록은 되돌릴 수 없어요. 다시 가입해도 이전 기록은 돌아오지 않아요.</div></div>
+        <div class="cb-row" data-tap role="checkbox" aria-checked="false" style="margin-top:var(--space-sm);margin-left:-15px">
+          <span class="cb"></span>
+          <span class="t-body-l">위 내용을 확인했고, 모든 기록을 삭제하는 데 동의해요</span>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-bar"><span class="btn block disabled" aria-disabled="true">회원 탈퇴</span></div>
+  </div>
+  <div class="state-note">Route <code>/settings/delete-account</code> (screen 15), pushed without NavigationBar. The checkbox is the confirmation step (<code>CheckboxListTile</code>, whole row toggles); the button is disabled until it is checked, and the checkbox label itself explains why. One confirm step, no extra dialog (decision 67). The list says what is deleted in plain words; per-type counts are not shown (no endpoint; API gap). The email line comes from the same account data as 14; omit the "{email} 계정과 함께" part if unavailable.</div>
+</div>
+
+<!-- ========== 7. ACCOUNT DELETION, checked + deleting ========== -->
+<div class="state">
+  <div class="state-label">7. 15 회원 탈퇴 (동의 후 · 처리 중)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" style="opacity:.38" aria-disabled="true"><svg class="i"><use href="#i-back"/></svg></span><div class="title">회원 탈퇴</div></div>
+    <div class="content">
+      <div class="page">
+        <div class="t-headline-s" style="padding-top:var(--space-sm)">탈퇴하면 모든 기록이 삭제돼요</div>
+        <div class="t-body-m var" style="padding:var(--space-sm) 0 var(--space-lg)">haneul.dev@example.com 계정과 함께 아래 기록이 모두 지워져요.</div>
+        <div class="bul t-body-l"><svg><use href="#i-remove-c"/></svg><span>지원 내역과 면접 기록</span></div>
+        <div class="bul t-body-l"><svg><use href="#i-remove-c"/></svg><span>질문, 내 답변, 자기 평가</span></div>
+        <div class="bul t-body-l"><svg><use href="#i-remove-c"/></svg><span>직접 추가한 카테고리</span></div>
+        <div class="bul t-body-l"><svg><use href="#i-remove-c"/></svg><span>로그인 정보</span></div>
+        <div class="notice" style="margin-top:var(--space-lg)"><svg><use href="#i-info"/></svg><div class="t-body-m var">삭제한 기록은 되돌릴 수 없어요. 다시 가입해도 이전 기록은 돌아오지 않아요.</div></div>
+        <div class="cb-row" role="checkbox" aria-checked="true" style="margin-top:var(--space-sm);margin-left:-15px">
+          <span class="cb on"><svg><use href="#i-check"/></svg></span>
+          <span class="t-body-l">위 내용을 확인했고, 모든 기록을 삭제하는 데 동의해요</span>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-bar"><span class="btn btn-danger block" aria-label="탈퇴 처리 중"><span class="spinner"></span>탈퇴 처리 중…</span></div>
+  </div>
+  <div class="state-note">Checked → <code>FilledButton</code> styled with <code>error</code> / <code>onError</code> (6.46 : 1 light, 7.71 : 1 dark), the only red element and the single primary action. On tap: button shows an 18dp progress + "탈퇴 처리 중…", back/close blocked (<code>PopScope(canPop: false)</code>), checkbox locked. <b>Success:</b> clear token + local caches → <code>go('/login')</code> (stack cleared) → SnackBar on 02: "회원 탈퇴가 완료되었어요. 그동안 이용해 주셔서 감사해요."</div>
+</div>
+
+<!-- ========== 8. ACCOUNT DELETION failed ========== -->
+<div class="state">
+  <div class="state-label">8. 15 회원 탈퇴 실패</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title">회원 탈퇴</div></div>
+    <div class="content">
+      <div class="page">
+        <div class="t-headline-s" style="padding-top:var(--space-sm)">탈퇴하면 모든 기록이 삭제돼요</div>
+        <div class="t-body-m var" style="padding:var(--space-sm) 0 var(--space-lg)">haneul.dev@example.com 계정과 함께 아래 기록이 모두 지워져요.</div>
+        <div class="bul t-body-l"><svg><use href="#i-remove-c"/></svg><span>지원 내역과 면접 기록</span></div>
+        <div class="bul t-body-l"><svg><use href="#i-remove-c"/></svg><span>질문, 내 답변, 자기 평가</span></div>
+        <div class="bul t-body-l"><svg><use href="#i-remove-c"/></svg><span>직접 추가한 카테고리</span></div>
+        <div class="bul t-body-l"><svg><use href="#i-remove-c"/></svg><span>로그인 정보</span></div>
+        <div class="cb-row" role="checkbox" aria-checked="true" style="margin-top:var(--space-lg);margin-left:-15px"><span class="cb on"><svg><use href="#i-check"/></svg></span><span class="t-body-l">위 내용을 확인했고, 모든 기록을 삭제하는 데 동의해요</span></div>
+      </div>
+    </div>
+    <div class="bottom-bar" style="padding-bottom:88px"><span class="btn btn-danger block" data-tap>회원 탈퇴</span></div>
+    <div class="snackbar" role="alert"><span class="grow">탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.</span><span class="act" data-tap>다시 시도</span></div>
+  </div>
+  <div class="state-note">Network / 5xx: stay, checkbox stays checked, button re-enabled, SnackBar with "다시 시도" (same request). Nothing was deleted from the user's point of view, so no extra explanation. 401: send to 02 로그인 with "다시 로그인한 뒤 탈퇴를 진행해 주세요." (API gap: whether deletion needs recent re-authentication). Never show ProblemDetail <code>detail</code> verbatim.</div>
+</div>
+
+<!-- ========== 9. OPEN-SOURCE LICENSES ========== -->
+<div class="state">
+  <div class="state-label">9. 오픈소스 라이선스</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title">오픈소스 라이선스</div></div>
+    <div class="content">
+      <div class="page" style="display:flex;flex-direction:column;gap:var(--space-md)">
+        <div class="t-title-s var" role="heading">서버에서 사용하는 모델</div>
+        <div class="t-body-s var" style="margin-top:-8px">비슷한 질문 후보를 찾을 때 서버에서 사용해요. 앱에는 포함되어 있지 않아요.</div>
+        <div class="lic-card">
+          <div class="t-title-m">ko-sroberta-multitask</div>
+          <div class="kv t-body-s"><span class="var">만든 이</span><span>jhgan</span><span class="var">라이선스</span><span>CC BY-SA 4.0</span><span class="var">변경 사항</span><span>ONNX 형식으로 변환하고 int8로 양자화해 사용</span></div>
+          <div class="link-row" data-tap role="link"><svg><use href="#i-open"/></svg>모델 페이지 보기</div>
+        </div>
+        <div class="lic-card">
+          <div class="t-title-m">klue/roberta-base</div>
+          <div class="kv t-body-s"><span class="var">만든 이</span><span>KLUE Benchmark (Park 외, 2021)</span><span class="var">라이선스</span><span>CC BY-SA 4.0</span><span class="var">관계</span><span>ko-sroberta-multitask의 기반 모델</span></div>
+          <div class="link-row" data-tap role="link"><svg><use href="#i-open"/></svg>모델 페이지 보기</div>
+        </div>
+        <div class="link-row" data-tap role="link" style="margin-top:-4px"><svg><use href="#i-open"/></svg>CC BY-SA 4.0 라이선스 전문</div>
+      </div>
+      <div class="divider" style="margin-top:var(--space-sm)"></div>
+      <div class="tile two" data-tap role="button">
+        <div class="grow"><div class="t-body-l">앱에 포함된 오픈소스</div><div class="t-body-m var">Flutter 패키지, Pretendard 글꼴, Material Icons</div></div>
+        <span class="trail"><svg class="i"><use href="#i-chev-r"/></svg></span>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">Custom page (route <code>/settings/licenses</code>). Model attribution is up front because CC BY-SA 4.0 requires credit, a license link and an indication of changes, and Flutter's package list would bury it. "앱에 포함된 오픈소스" → Flutter <code>showLicensePage</code> (applicationName "interview-loop", applicationVersion from package_info_plus); Pretendard OFL and both model notices are also added to <code>LicenseRegistry</code> so that page is complete. Links open externally. The klue/roberta-base license is to be confirmed (handoff open question).</div>
+</div>
+
+<!-- ========== 10. DARK ========== -->
+<div class="state">
+  <div class="state-label">10. 다크 테마 (설정 기본)</div>
+  <div class="frame dark">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">설정</div></div>
+    <div class="content">
+      <div class="sub t-title-s var">계정</div>
+      <div class="tile two"><span class="lead"><svg class="i"><use href="#i-account"/></svg></span><div class="grow"><div class="t-body-l">haneul.dev@example.com</div><div class="t-body-m var">로그인한 계정</div></div></div>
+      <div class="tile" data-tap><span class="lead"><svg class="i"><use href="#i-logout"/></svg></span><div class="grow t-body-l">로그아웃</div></div>
+      <div class="tile" data-tap><span class="lead"><svg class="i"><use href="#i-person-remove"/></svg></span><div class="grow t-body-l">회원 탈퇴</div><span class="trail"><svg class="i"><use href="#i-chev-r"/></svg></span></div>
+      <div class="divider"></div>
+      <div class="sub t-title-s var">정보</div>
+      <div class="tile" data-tap><span class="lead"><svg class="i"><use href="#i-privacy"/></svg></span><div class="grow t-body-l">개인정보처리방침</div><span class="trail"><svg class="i"><use href="#i-open"/></svg></span></div>
+      <div class="tile" data-tap><span class="lead"><svg class="i"><use href="#i-desc"/></svg></span><div class="grow t-body-l">오픈소스 라이선스</div><span class="trail"><svg class="i"><use href="#i-chev-r"/></svg></span></div>
+      <div class="tile"><span class="lead"><svg class="i"><use href="#i-info"/></svg></span><div class="grow t-body-l">앱 버전</div><span class="t-body-m var">1.0.0 (1)</span></div>
+    </div>
+    <nav class="navbar"><div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div><div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div><div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div><div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div></nav>
+  </div>
+  <div class="state-note">All pairs are standard roles: onSurface / onSurfaceVariant on surface (14.4 / 10.9 : 1 dark). The theme follows the system setting; there is no in-app theme switch (decision 66).</div>
+</div>
+
+</div>
+</body>
+</html>

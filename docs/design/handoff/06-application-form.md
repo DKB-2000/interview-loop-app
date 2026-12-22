@@ -1,6 +1,6 @@
 # 06 Application create/edit form (지원 내역 추가·수정)
 
-Mockup: `../screens/06-application-form.html` · Tokens: `../tokens.md` · 2026-12-21 (batch 4) · decisions 49–56, 61–63
+Mockup: `../screens/06-application-form.html` · Tokens: `../tokens.md` · 2026-12-21 (batch 4) · decisions 49–56, 61–63 · **limits updated 2026-12-22 (batch 5, decision 64): server now enforces companyName/position ≤ 100, jobPostingUrl ≤ 2000 (commit 13c5595)**
 Form conventions are shared with 10 (`10-question-form.md`) and 08. Where this file says "as in 10", 10's handoff is the reference.
 
 ## Purpose
@@ -20,8 +20,8 @@ Add an application (company, position, source, current stage, dates, posting lin
 ## Layout (top → bottom)
 1. **AppBar** (as in 10): leading `IconButton` `close` (tooltip "닫기"); title `titleLarge` "지원 내역 추가" / "지원 내역 수정"; action `TextButton` "저장" (single primary action; replaced by a 24 dp `CircularProgressIndicator` while saving).
 2. **Form** — `ListView` (padding top `sm`, sides `lg`, bottom `xl`; gap `xl` 24 between fields; `keyboardDismissBehavior: onDrag`). No context line (the form is the application itself).
-   1. **회사명 \*** — outlined `TextField`, label "회사명 *", hint "지원한 회사 이름을 적어 주세요", 1 line, `textInputAction: next`, `textCapitalization: none`. **Autofocus in create mode only.** No visible counter (limit 255, see Validation).
-   2. **포지션 \*** — outlined `TextField`, label "포지션 *", hint "예: 백엔드 개발자", 1 line, `textInputAction: done` (hides the keyboard so the chips below are visible).
+   1. **회사명 \*** — outlined `TextField`, label "회사명 *", hint "지원한 회사 이름을 적어 주세요", 1 line, `textInputAction: next`, `textCapitalization: none`. **Autofocus in create mode only.** No visible counter (limit 100, see Validation): real company names are far shorter, so a permanent counter is noise. Implement as a validator, not `maxLength` (which would draw a counter).
+   2. **포지션 \*** — outlined `TextField`, label "포지션 *", hint "예: 백엔드 개발자", 1 line, `textInputAction: done` (hides the keyboard so the chips below are visible). No visible counter (limit 100, validator only; same reason as 회사명).
    3. **지원 경로 \*** — header row (as 10's 카테고리 header): `titleSmall` "지원 경로 *" left, right `bodyMedium` w500 selected label (onSurface) or "선택 안 함" (onSurfaceVariant). Below (top `sm`): `Wrap` (spacing `sm`, runSpacing `sm`) of 7 single-select `ChoiceChip`s in enum order: 원티드 · 사람인 · 잡코리아 · 자소설닷컴 · 회사 홈페이지 · 헤드헌터 · 기타. Selected = `secondaryContainer` + check (M3 default). **No preselection** (decision 52). Tapping the selected chip keeps it selected (required).
    4. **현재 단계 \*** (create mode only) — read-only outlined field that looks like a dropdown: `TextField(readOnly: true)` or `InkWell` + `InputDecorator`, label "현재 단계 *", value = stage label, suffix `arrow_drop_down` (24, onSurfaceVariant, decorative). Tap → **Stage sheet**. **Default value: 지원 완료 (`APPLIED`)** (decision 50).
       - Info line under it (top `sm`, `info_outline` 16 + `bodySmall` onSurfaceVariant): "결과는 ‘진행 중’으로 시작해요. 합격·불합격은 저장한 뒤 상세 화면에서 바꿀 수 있어요." (decision 51)
@@ -34,7 +34,7 @@ Add an application (company, position, source, current stage, dates, posting lin
       - Not focusable as a control; not tappable; no disabled field look.
    6. **지원일** — read-only outlined field, label "지원일", `prefixIcon` `calendar_today_outlined`; value "yyyy.MM.dd (E)" or placeholder "날짜 선택" (onSurfaceVariant). Tap → `showDatePicker`. When set: `suffixIcon` `IconButton` `close` (48 dp, tooltip "지원일 지우기") → null. Full width.
    7. **마감일** — same as 지원일 (label "마감일", tooltip "마감일 지우기").
-   8. **공고 링크** — outlined `TextField`, label "공고 링크", `prefixIcon` `link`, hint "https://", `keyboardType: TextInputType.url`, `autocorrect: false`, `textInputAction: next`, helper "주소만 붙여 넣으면 돼요. https://는 자동으로 붙여요". 1 line (scrolls horizontally).
+   8. **공고 링크** — outlined `TextField`, label "공고 링크", `prefixIcon` `link`, hint "https://", `keyboardType: TextInputType.url`, `autocorrect: false`, `textInputAction: next`, helper "주소만 붙여 넣으면 돼요. https://는 자동으로 붙여요". 1 line (scrolls horizontally). No visible counter (limit 2000, validator only).
    9. **메모** — outlined `TextField`, label "메모", multiline `minLines: 3`, `maxLines: null`, `maxLength: 1000` (enforcement none), counter "{n} / 1000" right (thousands separator when n ≥ 1000, e.g. "1,024 / 1000"), `textInputAction: newline`.
 3. **Stage sheet** (frame 3): `showModalBottomSheet(showDragHandle: true, isScrollControlled: true, useSafeArea: true)`, `surfaceContainerLow`, top radius `extraLarge` 28. Header: `titleLarge` "현재 단계" (left `xl`) + `TextButton` "닫기". 10 `RadioListTile`s (min height 48, `bodyLarge`) in StageType order: 관심 · 지원 완료 · 서류 전형 · 필기·코딩 테스트 · 과제 · 실무 면접 · 임원 면접 · 인턴십 · 처우 협의(오퍼) · 기타. **Tap = select + close.** Content scrolls when taller than 90 % of the screen (large text). Unfocus the keyboard before opening.
 4. **Discard dialog** (frame 7): as in 10. Create: "작성한 내용을 버릴까요?" / "저장하지 않은 내용은 사라져요." / `TextButton` 계속 작성 · `TextButton` 버리기 (`error`). Edit: "수정한 내용을 버릴까요?" / 계속 수정 · 버리기.
@@ -99,15 +99,17 @@ Client rules mirror the API. Messages for API fields are the **server's own stri
 | Field | Rule | Message | Source |
 |---|---|---|---|
 | companyName | required (non-blank after trim) | 회사명은 필수입니다. | server |
-| companyName | ≤ 255 | 회사명은 255자 이하로 입력하세요. | **client only** (DB column limit; API gap 1) |
+| companyName | ≤ 100 | 회사명은 100자 이하로 입력하세요 | server (`@Size`, commit 13c5595; no final period, keep identical) |
 | position | required | 포지션은 필수입니다. | server |
-| position | ≤ 255 | 포지션은 255자 이하로 입력하세요. | client only (API gap 1) |
+| position | ≤ 100 | 포지션은 100자 이하로 입력하세요 | server (same note) |
 | source | required | 지원 경로는 필수입니다. | server |
 | stageType | required (create) | 단계는 필수입니다. | server (cannot happen: always has a value) |
 | stageName | ≤ 100 (create) | 단계 이름은 100자 이하로 입력하세요 | server (no final period in the server string; keep identical, API gap 4) |
 | memo | ≤ 1000 | 메모는 1000자 이하로 입력하세요 | server (same note) |
 | jobPostingUrl | no whitespace inside | 링크에 공백이 있어요. 주소를 다시 확인해 주세요. | client only (decision 55) |
-| jobPostingUrl | ≤ 255 after normalization | 링크는 255자 이하로 입력하세요. | client only (API gap 1) |
+| jobPostingUrl | ≤ 2000 **after** normalization (the prepended "https://" counts) | 공고 링크는 2000자 이하로 입력하세요 | server (`@Size`, commit 13c5595); the client checks the normalized value so it never sends something the server rejects |
+
+Length is counted the way the server counts it: Java `String.length()` = UTF-16 code units. Dart `String.length` is also UTF-16 code units, so `value.trim().length` matches (Hangul syllables count 1 each; emoji may count 2 on both sides).
 
 - On 저장 with errors: as in 10 — mark every invalid field, SnackBar "확인이 필요한 항목이 {n}개 있어요.", scroll + focus the first invalid field. For 지원 경로 the header label turns `error`, chip borders turn `error`, and an error helper "지원 경로는 필수입니다." shows under the chips.
 - Text fields don't hard-block typing past the limit (`maxLengthEnforcement: none`); the counter (where shown) turns `error`.
@@ -129,10 +131,10 @@ Client rules mirror the API. Messages for API fields are the **server's own stri
 - Contrast (calculated, WCAG 2.x): stage box text onSurface on surfaceContainerHighest 13.3 : 1 light / 9.52 : 1 dark; note onSurfaceVariant on surfaceContainerHighest 7.22 / 7.21 : 1; chip error border `error` on surface is non-text and paired with error text.
 
 ## API gaps
-1. **No length limit on `companyName`, `position`, `jobPostingUrl` in the DTOs.** The JPA columns default to `varchar(255)`, so a longer value fails in the database and returns an unhandled **500**, not a 400. The client blocks > 255 as a stopgap. Suggest `@Size(max = …)` with Korean messages on create/update DTOs (as done for `stageName` on 2026-12-21), and a longer column for `jobPostingUrl` (job-board URLs with tracking parameters often exceed 255; e.g. `varchar(2048)`).
+1. ~~No length limit on `companyName`, `position`, `jobPostingUrl` in the DTOs (DB `varchar(255)` → 500).~~ **Closed 2026-12-22 (commit 13c5595):** create and update DTOs now have `@Size` — companyName ≤ 100, position ≤ 100, jobPostingUrl ≤ 2000, stageName ≤ 100 (memo ≤ 1000 unchanged), with Korean messages returned in the 400 `errors` map. The client's 255 stopgap is removed; the client mirrors the server limits (Validation table).
 2. **`jobPostingUrl` is not validated** (any string is stored). 05 opens it with `url_launcher`; the client normalization (decision 55) reduces broken links, but a server rule (e.g. `@URL` or a pattern) would make it reliable.
 3. **No duplicate check** for the same company + position. Not designed; the user may intentionally re-apply.
-4. **Copy nit:** "단계 이름은 100자 이하로 입력하세요" and "메모는 1000자 이하로 입력하세요" have no final period, unlike the other messages ("회사명은 필수입니다."). Adding "." on the server would make field errors consistent; the client shows the server string as-is.
+4. **Copy nit:** all `@Size` messages on Application DTOs ("회사명은 100자 이하로 입력하세요", "포지션은 …", "공고 링크는 2000자 이하로 입력하세요", "단계 이름은 …", "메모는 …") have no final period, unlike the required messages ("회사명은 필수입니다.") and the Interview/Question/Category `@Size` messages ("면접 후기는 2000자 이하로 입력하세요."). Adding "." on the server would make field errors consistent; the client shows the server string as-is.
 5. **No company-name suggestions** (autocomplete from past applications) — would need a search/distinct endpoint. Not designed.
 
 ## Developer checklist (existing Flutter implementation, built without a mockup)
@@ -143,7 +145,7 @@ Check these against the current code; change where it differs:
 4. 현재 단계 (create) = sheet with `RadioListTile`s, **default 지원 완료**, plus the "결과는 ‘진행 중’으로 시작해요…" info line.
 5. **Edit mode does not show editable stage controls** and does not send `stageType`/`stageName` in PUT; it shows the read-only box with the info or lock note.
 6. Date fields: read-only, picker on tap, clear button when set, Korean format "yyyy.MM.dd (E)", picker range rule above.
-7. URL normalization + whitespace check; 255-char client limits.
+7. URL normalization + whitespace check; length limits 회사명 100 · 포지션 100 · 공고 링크 2000 (after normalization) · 단계 상세 이름 100 · 메모 1000, with the server's messages. **Remove any 255 limit** left from the batch-4 version of this handoff.
 8. Trim all text; blank optional → `null`.
 9. Validation messages = server strings; SnackBar "확인이 필요한 항목이 {n}개 있어요."; focus first invalid.
 10. Discard dialog only when dirty; `PopScope` for system back; blocked while saving.

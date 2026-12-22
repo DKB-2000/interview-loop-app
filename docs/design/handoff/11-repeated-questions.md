@@ -1,6 +1,6 @@
 # 11 Repeated questions (반복 질문 모아보기 — 카테고리별)
 
-Mockup: `../screens/11-repeated-questions.html` · Tokens: `../tokens.md` · revised 2026-12-17 (batch 2) · **revised 2026-12-21 (batch 3): 2+ companies by default + "회사 1곳만 나온 것도 보기" switch** (decisions 43–46, 48)
+Mockup: `../screens/11-repeated-questions.html` · Tokens: `../tokens.md` · revised 2026-12-17 (batch 2) · **revised 2026-12-21 (batch 3): 2+ companies by default + "회사 1곳만 나온 것도 보기" switch** (decisions 43–46, 48) · 2026-12-22 (batch 5): `minCount` change confirmed shipped; similar-question view proposed in `16-similar-questions.md`
 
 > v1 groups by **category**, not by similar question wording. Similar-text grouping (embeddings) comes later — the UI must not promise it and must not mention "AI". (decisions 31–32)
 
@@ -42,7 +42,7 @@ See which question categories came up at **several companies**, how often, and h
 ## Data binding
 API: `GET /repeated-questions?minCount=1[&type=PERSONALITY|JOB|ETC]` → `[{ categoryId, questionType, categoryName, questionCount, companyCount, averageRating, lastAskedAt }]`
 
-**Why `minCount=1` for both switch states** (decisions 43, 48): the backend is changing `minCount` to count **companies** (`having count(distinct a.companyName) >= :minCount`; name unchanged, default 2). `minCount=1` therefore still returns every category with at least one question, the same set as before. One `minCount=1` request per type gives both views, the hidden count and an instant switch, so the client derives:
+**Why `minCount=1` for both switch states** (decisions 43, 48, 65): `minCount` now counts **distinct companies** (`having count(distinct a.companyName) >= :minCount`; name unchanged, default 2; **shipped 2026-12-21, commit e5a4544**). `minCount=1` therefore still returns every category with at least one question, the same set as before. One `minCount=1` request per type gives both views, the hidden count and an instant switch, so the client derives:
 - `multi` = items where `companyCount >= 2`; `single` = items where `companyCount == 1`.
 - Switch off → show `multi`; subtitle count = `single.length`.
 - Switch on → show `multi` then `single` (sections).
@@ -101,7 +101,7 @@ Read-only. 400 (bad `type`/`minCount`) should not happen; treat like the error s
 - Contrast: onTertiaryContainer on tertiaryContainer 7.25 : 1; neutral badge onSurfaceVariant on surfaceContainerHighest 7.22 / 7.21 : 1; switch off border `outline` on surface 4.27 : 1 (non-text ≥ 3); rating badges ≥ 7.21 : 1.
 
 ## API gaps
-1. ~~`minCount` counts questions, not companies.~~ **Being fixed (owner 2026-12-21, decisions 48):** the backend changes to `having count(distinct a.companyName) >= :minCount` (param name stays, default 2). No client change: the app keeps loading `minCount=1` and filtering locally.
+1. ~~`minCount` counts questions, not companies.~~ **Closed 2026-12-21 (commit e5a4544, decisions 48, 65):** `minCount` counts distinct company names (param name stays, default 2, ≥ 1 else 400). No client change: the app keeps loading `minCount=1` and filtering `companyCount ≥ 2` locally.
 2. **Company names per category** are not in the list response. Still shown only in 12. (Unchanged.)
 3. **Sort options** dropped (server order). (Unchanged.)
 4. `companyCount` uses distinct `companyName` strings, so "새벽소프트" and "새벽 소프트" count as two companies. Not a design issue, but it affects which section a category lands in.
@@ -110,5 +110,5 @@ Read-only. 400 (bad `type`/`minCount`) should not happen; treat like the error s
 1. ~~Persist `showSingleCompany` across restarts?~~ **Owner 2026-12-21: no.** It resets to off on every launch (decisions 46, 48).
 2. ~~Should categories asked at only one company be listed?~~ **Decided 2026-12-21:** hidden by default, switch to show (decisions 43).
 3. Should the screen explain that grouping is by category (info line or help sheet)? Current: intro line only.
-4. When embedding-based grouping ships, does it replace this list or become a second view? Not designed.
-5. ~~Change `minCount` to count companies?~~ **Owner 2026-12-21: yes, backend is changing it** (API gap 1, decisions 48).
+4. When embedding-based grouping ships, does it replace this list or become a second view? **Proposed in batch 5 (2026-12-22): a second view** — a `SegmentedButton` "카테고리별 · 비슷한 질문" at the top of this screen, 카테고리별 stays the default. See `16-similar-questions.md` and decisions 70–72. Awaiting owner approval.
+5. ~~Change `minCount` to count companies?~~ **Done 2026-12-21 (commit e5a4544)** (API gap 1, decisions 48, 65).

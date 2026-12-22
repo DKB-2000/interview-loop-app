@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>16 비슷한 질문 후보 (제안) · interview-loop</title>
+<style>
+/* ===== Tokens (docs/design/tokens.md v1) — identical block in every screen file ===== */
+:root{
+  --color-primary:#415F91;--color-on-primary:#FFFFFF;--color-primary-container:#D6E3FF;--color-on-primary-container:#284777;
+  --color-secondary:#565F71;--color-on-secondary:#FFFFFF;--color-secondary-container:#DAE2F9;--color-on-secondary-container:#3E4759;
+  --color-tertiary:#705575;--color-on-tertiary:#FFFFFF;--color-tertiary-container:#FAD8FD;--color-on-tertiary-container:#573E5C;
+  --color-error:#BA1A1A;--color-on-error:#FFFFFF;--color-error-container:#FFDAD6;--color-on-error-container:#93000A;
+  --color-surface:#F9F9FF;--color-on-surface:#191C20;--color-on-surface-variant:#44474E;
+  --color-surface-container-lowest:#FFFFFF;--color-surface-container-low:#F3F3FA;--color-surface-container:#EDEDF4;--color-surface-container-high:#E7E8EE;--color-surface-container-highest:#E2E2E9;
+  --color-outline:#74777F;--color-outline-variant:#C4C6D0;
+  --color-inverse-surface:#2E3036;--color-inverse-on-surface:#F0F0F7;--color-inverse-primary:#AAC7FF;
+  --color-result-in-progress:#D6E3FF;--color-on-result-in-progress:#284777;
+  --color-result-passed:#CDEDA3;--color-on-result-passed:#354E16;
+  --color-result-rejected:#FFDAD6;--color-on-result-rejected:#93000A;
+  --color-result-withdrawn:#E2E2E9;--color-on-result-withdrawn:#44474E;
+  --color-success:#4C662B;
+  --font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --type-headline-small-size:24px;--type-headline-small-line:32px;
+  --type-title-large-size:22px;--type-title-large-line:28px;
+  --type-title-medium-size:16px;--type-title-medium-line:24px;
+  --type-title-small-size:14px;--type-title-small-line:20px;
+  --type-body-large-size:16px;--type-body-large-line:24px;
+  --type-body-medium-size:14px;--type-body-medium-line:20px;
+  --type-body-small-size:12px;--type-body-small-line:16px;
+  --type-label-large-size:14px;--type-label-large-line:20px;
+  --type-label-medium-size:12px;--type-label-medium-line:16px;
+  --space-xxs:2px;--space-xs:4px;--space-sm:8px;--space-md:12px;--space-lg:16px;--space-xl:24px;--space-xxl:32px;
+  --shape-extra-small:4px;--shape-small:8px;--shape-medium:12px;--shape-large:16px;--shape-extra-large:28px;--shape-full:9999px;
+}
+.dark{
+  --color-primary:#AAC7FF;--color-on-primary:#0A305F;--color-primary-container:#284777;--color-on-primary-container:#D6E3FF;
+  --color-secondary:#BEC6DC;--color-on-secondary:#283141;--color-secondary-container:#3E4759;--color-on-secondary-container:#DAE2F9;
+  --color-tertiary:#DDBCE0;--color-on-tertiary:#3F2844;--color-tertiary-container:#573E5C;--color-on-tertiary-container:#FAD8FD;
+  --color-error:#FFB4AB;--color-on-error:#690005;--color-error-container:#93000A;--color-on-error-container:#FFDAD6;
+  --color-surface:#111318;--color-on-surface:#E2E2E9;--color-on-surface-variant:#C4C6D0;
+  --color-surface-container-lowest:#0C0E13;--color-surface-container-low:#191C20;--color-surface-container:#1D2024;--color-surface-container-high:#282A2F;--color-surface-container-highest:#33353A;
+  --color-outline:#8E9099;--color-outline-variant:#44474E;
+  --color-inverse-surface:#E2E2E9;--color-inverse-on-surface:#2E3036;--color-inverse-primary:#415F91;
+  --color-result-in-progress:#284777;--color-on-result-in-progress:#D6E3FF;
+  --color-result-passed:#354E16;--color-on-result-passed:#CDEDA3;
+  --color-result-rejected:#93000A;--color-on-result-rejected:#FFDAD6;
+  --color-result-withdrawn:#33353A;--color-on-result-withdrawn:#C4C6D0;
+  --color-success:#B1D18A;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#D5D6DB;font-family:var(--font-family);color:#1b1b1f}
+h1.board-title{font:600 20px/28px var(--font-family);margin:0 0 4px}
+p.board-desc{font:400 13px/20px var(--font-family);margin:0 0 16px;max-width:1100px}
+.toggle{font:500 13px var(--font-family);display:inline-flex;gap:6px;align-items:center;margin-bottom:20px}
+#show-targets:checked ~ .board [data-tap]{outline:2px dashed #D0006F;outline-offset:-2px}
+.board{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.state{width:360px;display:flex;flex-direction:column;gap:8px}
+.state-label{font:600 14px/20px var(--font-family)}
+.state-note{font:400 12px/18px var(--font-family);color:#333}
+.frame{width:360px;height:800px;position:relative;overflow:hidden;border-radius:20px;box-shadow:0 0 0 1px #9a9aa2;background:var(--color-surface);color:var(--color-on-surface);display:flex;flex-direction:column;font-family:var(--font-family)}
+.statusbar{height:24px;flex:none;padding:0 var(--space-lg);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;color:var(--color-on-surface-variant)}
+.appbar{height:64px;flex:none;display:flex;align-items:center;padding:0 var(--space-xs)}
+.appbar.scrolled{background:var(--color-surface-container)}
+.appbar .title{flex:1;min-width:0;font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500;padding:0 var(--space-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .icon-btn + .title{padding-left:var(--space-xs)}
+.content{flex:1;min-height:0;overflow:hidden;position:relative}
+.pad{padding:0 var(--space-lg)}
+svg.i{width:24px;height:24px;fill:currentColor;flex:none}
+svg.i48{width:48px;height:48px}
+.icon-btn{width:48px;height:48px;flex:none;border-radius:var(--shape-full);display:inline-flex;align-items:center;justify-content:center;color:var(--color-on-surface-variant)}
+.icon-btn.on-surface{color:var(--color-on-surface)}
+.navbar{height:80px;flex:none;background:var(--color-surface-container);display:flex;padding-top:12px}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:var(--type-label-medium-size);line-height:var(--type-label-medium-line);font-weight:500;color:var(--color-on-surface-variant)}
+.nav-ind{width:64px;height:32px;border-radius:var(--shape-full);display:flex;align-items:center;justify-content:center}
+.nav-item.on{color:var(--color-on-surface);font-weight:600}
+.nav-item.on .nav-ind{background:var(--color-secondary-container);color:var(--color-on-secondary-container)}
+.t-title-l{font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500}
+.t-title-m{font-size:var(--type-title-medium-size);line-height:var(--type-title-medium-line);font-weight:600}
+.t-title-s{font-size:var(--type-title-small-size);line-height:var(--type-title-small-line);font-weight:500}
+.t-body-l{font-size:var(--type-body-large-size);line-height:var(--type-body-large-line)}
+.t-body-m{font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line)}
+.t-body-s{font-size:var(--type-body-small-size);line-height:var(--type-body-small-line)}
+.var{color:var(--color-on-surface-variant)}
+.grow{flex:1;min-width:0}
+.row{display:flex;align-items:center;gap:var(--space-sm)}
+.row.wrap{flex-wrap:wrap}
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.chip{height:32px;flex:none;display:inline-flex;align-items:center;gap:var(--space-xs);padding:0 var(--space-md);border:1px solid var(--color-outline);border-radius:var(--shape-small);font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;color:var(--color-on-surface-variant);white-space:nowrap}
+.chip svg{width:18px;height:18px;fill:currentColor}
+.chip.static{border-color:var(--color-outline-variant);color:var(--color-on-surface)}
+.card{background:var(--color-surface-container-low);border-radius:var(--shape-medium);padding:var(--space-lg);display:flex;flex-direction:column;gap:var(--space-xs)}
+.badge{display:inline-flex;align-items:center;gap:var(--space-xxs);height:24px;padding:0 var(--space-sm);border-radius:var(--shape-small);font-size:var(--type-label-medium-size);line-height:var(--type-label-medium-line);font-weight:500;white-space:nowrap;flex:none}
+.badge svg{width:16px;height:16px;fill:currentColor}
+.badge.icon{padding-left:6px}
+.b-repeat{background:var(--color-tertiary-container);color:var(--color-on-tertiary-container)}
+.b-low{background:var(--color-result-rejected);color:var(--color-on-result-rejected)}
+.b-mid{background:var(--color-result-withdrawn);color:var(--color-on-result-withdrawn)}
+.b-high{background:var(--color-result-passed);color:var(--color-on-result-passed)}
+.btn{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);padding:0 var(--space-xl);border-radius:var(--shape-full);border:0;font-family:inherit;font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;white-space:nowrap;flex:none}
+.btn svg{width:18px;height:18px;fill:currentColor}
+.btn.icon-lead{padding-left:var(--space-lg)}
+.btn-filled{background:var(--color-primary);color:var(--color-on-primary)}
+.btn-tonal{background:var(--color-secondary-container);color:var(--color-on-secondary-container)}
+.btn-text{background:transparent;color:var(--color-primary);padding:0 var(--space-md)}
+.skel{background:var(--color-surface-container-high);border-radius:var(--shape-extra-small);display:block}
+.state-block{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--space-sm);padding:var(--space-xxl) var(--space-xl)}
+.state-icon{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:var(--space-sm);background:var(--color-surface-container-high);color:var(--color-on-surface-variant)}
+.state-block .btn{margin-top:var(--space-md)}
+.pager{height:72px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 var(--space-sm);border-top:1px solid var(--color-outline-variant);background:var(--color-surface)}
+.btn.icon-trail{padding-right:var(--space-lg)}
+.btn.disabled{color:color-mix(in srgb,var(--color-on-surface) 38%,transparent)}
+.repeat-card{display:flex;align-items:center;gap:var(--space-md);padding:var(--space-md) var(--space-sm) var(--space-md) var(--space-lg);border-radius:var(--shape-medium);background:var(--color-tertiary-container);color:var(--color-on-tertiary-container);min-height:64px}
+.block{padding:var(--space-lg) var(--space-lg) 0;display:flex;flex-direction:column;gap:var(--space-sm)}
+.answer{white-space:pre-line}
+.ctx{display:flex;align-items:center;gap:var(--space-xs);padding:0 var(--space-lg) var(--space-md)}
+
+/* ===== Screen-specific (16) ===== */
+.sim-head{display:flex;align-items:baseline;gap:var(--space-sm)}
+.sim-list{display:flex;flex-direction:column;gap:var(--space-sm)}
+.sim-card{padding:var(--space-md) var(--space-lg)}
+.sim-empty{display:flex;gap:var(--space-md);align-items:flex-start;padding:var(--space-md) var(--space-lg);border-radius:var(--shape-small);background:var(--color-surface-container-highest)}
+.sim-empty svg{width:20px;height:20px;fill:var(--color-on-surface-variant);flex:none;margin-top:2px}
+.seg{display:flex;height:40px;border:1px solid var(--color-outline);border-radius:var(--shape-full);overflow:hidden;margin:0 var(--space-lg) var(--space-md)}
+.seg span{flex:1;display:flex;align-items:center;justify-content:center;gap:var(--space-sm);font-size:var(--type-label-large-size);font-weight:500;color:var(--color-on-surface)}
+.seg span + span{border-left:1px solid var(--color-outline)}
+.seg span.on{background:var(--color-secondary-container);color:var(--color-on-secondary-container)}
+.seg svg{width:18px;height:18px;fill:currentColor}
+.intro{padding:0 var(--space-lg) var(--space-xs)}
+.hint{display:flex;gap:var(--space-xs);align-items:flex-start;padding:0 var(--space-lg) var(--space-sm)}
+.hint svg{width:16px;height:16px;fill:var(--color-on-surface-variant);flex:none;margin-top:0}
+.sw-row{display:flex;align-items:center;gap:var(--space-lg);min-height:56px;padding:var(--space-xs) var(--space-lg);margin-bottom:var(--space-xs)}
+.switch{width:52px;height:32px;border-radius:16px;border:2px solid var(--color-outline);background:var(--color-surface-container-highest);position:relative;flex:none}
+.switch::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:var(--color-outline);top:6px;left:6px}
+.list{display:flex;flex-direction:column;gap:var(--space-md);padding:0 var(--space-lg) var(--space-lg)}
+.c-card{gap:var(--space-sm)}
+.stats{display:flex;align-items:center;gap:var(--space-sm);flex-wrap:wrap}
+.divider{height:1px;background:var(--color-outline-variant);margin:0 0 0}
+.lin{height:4px;background:var(--color-secondary-container);position:relative;overflow:hidden;border-radius:2px}
+.lin::after{content:"";position:absolute;left:20%;width:40%;top:0;bottom:0;background:var(--color-primary);border-radius:2px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM5.92 19H5v-.92l9.06-9.06.92.92L5.92 19zM20.71 5.63l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83a.996.996 0 0 0 0-1.41z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></symbol>
+  <symbol id="i-error" viewBox="0 0 24 24"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></symbol>
+  <symbol id="i-category" viewBox="0 0 24 24"><path d="M12 2l-5.5 9h11L12 2zm0 3.84L13.93 9h-3.87L12 5.84zM17.5 13c-2.49 0-4.5 2.01-4.5 4.5s2.01 4.5 4.5 4.5 4.5-2.01 4.5-4.5-2.01-4.5-4.5-4.5zm0 7a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5zM3 21.5h8v-8H3v8zm2-6h4v4H5v-4z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="i-work" viewBox="0 0 24 24"><path d="M14 6V4h-4v2h4zM4 8v11h16V8H4zm16-2c1.11 0 2 .89 2 2v11c0 1.11-.89 2-2 2H4c-1.11 0-2-.89-2-2l.01-11c0-1.11.88-2 1.99-2h4V4c0-1.11.89-2 2-2h4c1.11 0 2 .89 2 2v2h4z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M12.36 6l.4 2H18v6h-3.36l-.4-2H7V6h5.36M14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6L14 4z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
+  <symbol id="i-forum" viewBox="0 0 24 24"><path d="M3 4h12v9H7l-4 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M18 8h3v12l-4-3H9v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6 2v6h.01L6 8.01 10 12l-4 4 .01.01H6V22h12v-5.99h-.01L18 16l-4-4 4-3.99-.01-.01H18V2H6zm10 14.5V20H8v-3.5l4-4 4 4zm-4-5l-4-4V4h8v3.5l-4 4z"/></symbol>
+</svg>
+
+<h1 class="board-title">16 비슷한 질문 후보 · 제안 (batch 5, 2026-12-22) — 09 섹션 + 11 보기 전환 + 묶음 상세</h1>
+<p class="board-desc"><b>Proposal; the backend is not built.</b> Planned: <code>GET /questions/{id}/similar</code> (ranked) and similar-question groups (names not final; every field used here is an API gap in <code>handoff/16-similar-questions.md</code>). Results are <b>candidates, not certain matches</b>, and a just-saved question may have none for a moment (embeddings are computed asynchronously). Copy says "비슷한 질문 후보" / "문장이 비슷한" and never "AI", "같은 질문", a percentage or a score (decision 70). Placement: (1) a section at the bottom of <b>09 질문 기록</b>, under the existing category link card; (2) a second view in <b>11 반복 질문</b> switched by a SegmentedButton, 카테고리별 stays the default; (3) a group detail that reuses 12's card anatomy.</p>
+<input type="checkbox" id="show-targets"><label class="toggle" for="show-targets">터치 영역 표시 (48dp 대상 요소에 점선)</label>
+
+<div class="board">
+
+<!-- ========== 1. 09 + section, default ========== -->
+<div class="state">
+  <div class="state-label">1. 09 질문 기록 · 비슷한 질문 후보 (스크롤한 상태)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar scrolled">
+      <span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span>
+      <div class="title">질문 기록</div>
+      <span class="icon-btn" data-tap aria-label="질문 수정"><svg class="i"><use href="#i-edit"/></svg></span>
+      <span class="icon-btn" data-tap aria-label="더보기"><svg class="i"><use href="#i-more"/></svg></span>
+    </div>
+    <div class="content">
+      <div class="block" style="padding-top:0">
+        <div class="t-body-l answer var" style="color:var(--color-on-surface)">…캐시 도입이나 읽기 전용 복제본 같은 구체적인 대안은 설명하지 못했습니다.</div>
+      </div>
+      <div class="block" style="padding-top:var(--space-xl)">
+        <div class="repeat-card" data-tap role="link">
+          <svg class="i"><use href="#i-repeat"/></svg>
+          <div class="grow"><div class="t-title-s">‘문제 해결 사례’ 질문 모아보기</div><div class="t-body-s">다른 회사 2곳에서도 이 카테고리 질문을 받았어요</div></div>
+          <svg class="i"><use href="#i-chev-r"/></svg>
+        </div>
+      </div>
+      <div class="block" style="padding-top:var(--space-xl)">
+        <div class="sim-head"><span class="t-title-s var" role="heading">비슷한 질문 후보</span><span class="t-body-s var">5개</span></div>
+        <div class="t-body-s var" style="margin-top:-4px">문장이 비슷한 다른 질문이에요. 같은 질문이 아닐 수도 있어요.</div>
+        <div class="sim-list">
+          <div class="card sim-card" data-tap>
+            <div class="row" style="align-items:flex-start"><div class="grow"><div class="ellipsis"><span class="t-title-s">파랑물류테크</span><span class="t-body-s var"> · 1차 면접 · 2026.12.18 (금)</span></div></div><span class="badge b-mid">3 · 보통</span></div>
+            <div class="t-body-l clamp2">주문이 몰리는 시간대에 서버가 버티지 못하면 어떻게 하실 건가요?</div>
+            <div class="t-body-s var">직무 질문 › 문제 해결 사례</div>
+          </div>
+          <div class="card sim-card" data-tap>
+            <div class="row" style="align-items:flex-start"><div class="grow"><div class="ellipsis"><span class="t-title-s">온결모빌리티</span><span class="t-body-s var"> · 1차 면접 · 2026.12.01 (화)</span></div></div><span class="badge b-low">2 · 불만족</span></div>
+            <div class="t-body-l clamp2">갑자기 사용자가 급증했을 때 DB 부하를 어떻게 줄이시겠어요?</div>
+            <div class="t-body-s var">직무 질문 › 전문 지식</div>
+          </div>
+          <div class="card sim-card" data-tap>
+            <div class="row" style="align-items:flex-start"><div class="grow"><div class="ellipsis"><span class="t-title-s">솔빛게임즈</span><span class="t-body-s var"> · 2차 면접 · 2026.11.27 (금)</span></div></div><span class="badge b-high">4 · 만족</span></div>
+            <div class="t-body-l clamp2">이벤트 오픈 때 동시 접속자가 몰리면 어떤 순서로 확인하세요?</div>
+            <div class="t-body-s var">직무 질문 › 문제 해결 사례</div>
+          </div>
+        </div>
+        <div><span class="btn btn-text" data-tap style="margin-left:-12px">후보 2개 더 보기<svg><use href="#i-expand"/></svg></span></div>
+      </div>
+    </div>
+    <div class="pager">
+      <span class="btn btn-text icon-lead" data-tap><svg><use href="#i-chev-l"/></svg>이전 질문</span>
+      <span class="t-body-m var" aria-label="5개 중 2번째 질문">2 / 5</span>
+      <span class="btn btn-text icon-trail" data-tap>다음 질문<svg><use href="#i-chev-r"/></svg></span>
+    </div>
+  </div>
+  <div class="state-note">Same 09 as batch 2 (question "트래픽이 갑자기 10배로 늘면 어떤 순서로 대응하시겠어요?", 새벽소프트 2차 면접), scrolled to the end. New section <b>below</b> the category link card: header + "{n}개", one caption line, the first 3 candidates in server rank order, then <code>TextButton</code> "후보 {k}개 더 보기" expanding inline (→ "접기"). Candidate card = 12's anatomy, compact: company · round · date, rating badge, question (2 lines), category line. <b>No score or %</b> (decision 70). Tap → 09 of that question (new route, no pager). Candidates can come from any company, including other interviews of the same application.</div>
+</div>
+
+<!-- ========== 2. 09 section: just saved / none ========== -->
+<div class="state">
+  <div class="state-label">2. 후보 없음 · 방금 저장한 질문</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar">
+      <span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span>
+      <div class="title">질문 기록</div>
+      <span class="icon-btn" data-tap aria-label="질문 수정"><svg class="i"><use href="#i-edit"/></svg></span>
+      <span class="icon-btn" data-tap aria-label="더보기"><svg class="i"><use href="#i-more"/></svg></span>
+    </div>
+    <div class="content">
+      <div class="ctx t-body-s var"><span class="ellipsis">이음헬스케어 · 1차 면접 · 화상 · 2026.12.22 (화)</span></div>
+      <div class="pad"><div class="t-title-l">대용량 진료 기록을 조회할 때 성능 문제를 어떻게 해결해 보셨나요?</div></div>
+      <div class="row wrap pad" style="padding-top:var(--space-md)"><span class="chip static" aria-label="카테고리: 직무 질문, 문제 해결 사례"><svg><use href="#i-category"/></svg>직무 질문 › 문제 해결 사례</span></div>
+      <div class="block"><div class="t-title-s var">자기 평가</div><div class="row"><span class="badge b-low">2 · 불만족</span></div></div>
+      <div class="block"><div class="t-title-s var">내 답변</div><div class="t-body-l">인덱스를 추가하고 페이지 단위로 나눠 조회했다고 답했습니다.</div></div>
+      <div class="block" style="padding-top:var(--space-xl)">
+        <div class="repeat-card" data-tap role="link"><svg class="i"><use href="#i-repeat"/></svg><div class="grow"><div class="t-title-s">‘문제 해결 사례’ 질문 모아보기</div><div class="t-body-s">다른 회사 3곳에서도 이 카테고리 질문을 받았어요</div></div><svg class="i"><use href="#i-chev-r"/></svg></div>
+      </div>
+      <div class="block" style="padding-top:var(--space-xl)">
+        <div class="sim-head"><span class="t-title-s var">비슷한 질문 후보</span></div>
+        <div class="sim-empty" role="status">
+          <svg><use href="#i-hourglass"/></svg>
+          <div class="grow">
+            <div class="t-body-m">비슷한 질문을 찾고 있어요</div>
+            <div class="t-body-s var">방금 저장한 질문은 후보가 나오기까지 잠시 걸릴 수 있어요.</div>
+            <span class="btn btn-text icon-lead" data-tap style="margin:4px 0 -4px -16px"><svg><use href="#i-refresh"/></svg>다시 확인</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note"><b>Just saved</b> (09 opened from 10 after create/edit of the content): neutral box (<code>surfaceContainerHighest</code>, <code>hourglass_empty</code>), "다시 확인" refetches; the client also refetches once automatically after ~5 s. <b>No candidates</b> (not just saved, or still empty after the auto-retry): same box with <code>info_outline</code>, "아직 비슷한 질문 후보가 없어요" / "다른 면접에서 문장이 비슷한 질문을 기록하면 여기에 보여요." and no button. If the API later reports "not computed yet" explicitly, use that instead of the just-saved flag (API gap 3).</div>
+</div>
+
+<!-- ========== 3. 09 section: loading ========== -->
+<div class="state">
+  <div class="state-label">3. 후보 로딩 (질문 본문은 이미 표시)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar scrolled"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title">질문 기록</div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-more"/></svg></span></div>
+    <div class="content">
+      <div class="block" style="padding-top:0"><div class="t-body-l answer">…캐시 도입이나 읽기 전용 복제본 같은 구체적인 대안은 설명하지 못했습니다.</div></div>
+      <div class="block" style="padding-top:var(--space-xl)">
+        <div class="repeat-card"><svg class="i"><use href="#i-repeat"/></svg><div class="grow"><div class="t-title-s">‘문제 해결 사례’ 질문 모아보기</div><div class="t-body-s">다른 회사 2곳에서도 이 카테고리 질문을 받았어요</div></div><svg class="i"><use href="#i-chev-r"/></svg></div>
+      </div>
+      <div class="block" style="padding-top:var(--space-xl)" aria-busy="true">
+        <div class="sim-head"><span class="t-title-s var">비슷한 질문 후보</span></div>
+        <div class="sim-list">
+          <div class="card sim-card" style="gap:8px"><span class="skel" style="width:210px;height:14px"></span><span class="skel" style="width:290px;height:16px"></span><span class="skel" style="width:120px;height:12px"></span></div>
+          <div class="card sim-card" style="gap:8px"><span class="skel" style="width:190px;height:14px"></span><span class="skel" style="width:270px;height:16px"></span><span class="skel" style="width:110px;height:12px"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="pager"><span class="btn btn-text icon-lead"><svg><use href="#i-chev-l"/></svg>이전 질문</span><span class="t-body-m var">2 / 5</span><span class="btn btn-text icon-trail">다음 질문<svg><use href="#i-chev-r"/></svg></span></div>
+  </div>
+  <div class="state-note">The section loads independently after the question (like the link card) and never blocks 09. Header stays; 2 skeleton cards. The caption line appears only when candidates exist. On pager 이전/다음, the section resets to loading for the new question.</div>
+</div>
+
+<!-- ========== 4. 09 section: error ========== -->
+<div class="state">
+  <div class="state-label">4. 후보 불러오기 실패</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar scrolled"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title">질문 기록</div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-more"/></svg></span></div>
+    <div class="content">
+      <div class="block" style="padding-top:0"><div class="t-body-l answer">…캐시 도입이나 읽기 전용 복제본 같은 구체적인 대안은 설명하지 못했습니다.</div></div>
+      <div class="block" style="padding-top:var(--space-xl)">
+        <div class="repeat-card"><svg class="i"><use href="#i-repeat"/></svg><div class="grow"><div class="t-title-s">‘문제 해결 사례’ 질문 모아보기</div><div class="t-body-s">다른 회사 2곳에서도 이 카테고리 질문을 받았어요</div></div><svg class="i"><use href="#i-chev-r"/></svg></div>
+      </div>
+      <div class="block" style="padding-top:var(--space-xl)">
+        <div class="sim-head"><span class="t-title-s var">비슷한 질문 후보</span></div>
+        <div class="sim-empty" role="alert">
+          <svg style="fill:var(--color-error)"><use href="#i-error"/></svg>
+          <div class="grow">
+            <div class="t-body-m">후보를 불러오지 못했어요</div>
+            <div class="t-body-s var">질문 기록은 그대로 있어요.</div>
+            <span class="btn btn-text icon-lead" data-tap style="margin:4px 0 -4px -16px"><svg><use href="#i-refresh"/></svg>다시 시도</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pager"><span class="btn btn-text icon-lead"><svg><use href="#i-chev-l"/></svg>이전 질문</span><span class="t-body-m var">2 / 5</span><span class="btn btn-text icon-trail">다음 질문<svg><use href="#i-chev-r"/></svg></span></div>
+  </div>
+  <div class="state-note">Unlike the link card (silent on error), this section has its own visible error, because the user may scroll here on purpose. Inline only: icon <code>error_outline</code> in <code>error</code> + text (not color alone). 404 on the similar call (question deleted meanwhile) → the main 09 404 handling applies.</div>
+</div>
+
+<!-- ========== 5. 11 similar view ========== -->
+<div class="state">
+  <div class="state-label">5. 11 반복 질문 · ‘비슷한 질문’ 보기</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">반복 질문</div></div>
+    <div class="seg" role="radiogroup" aria-label="모아보기 기준">
+      <span data-tap>카테고리별</span>
+      <span class="on" data-tap><svg><use href="#i-check"/></svg>비슷한 질문</span>
+    </div>
+    <div class="intro t-body-m var">회사 2곳 이상에서 받은 비슷한 질문 · 3개 묶음</div>
+    <div class="hint t-body-s var"><svg><use href="#i-info"/></svg><span>문장이 비슷한 질문끼리 묶은 후보예요. 다른 질문이 섞여 있을 수 있어요.</span></div>
+    <div class="sw-row" data-tap role="switch" aria-checked="false">
+      <div class="grow"><div class="t-body-l">회사 1곳만 나온 것도 보기</div><div class="t-body-s var">회사 1곳에서만 나온 묶음 4개 숨김</div></div>
+      <span class="switch"></span>
+    </div>
+    <div class="content">
+      <div class="list">
+        <div class="card c-card" data-tap>
+          <div><div class="t-body-s var">인성 질문 › 자기소개</div><div class="t-title-m clamp2">1분 동안 자기소개 해 주세요</div></div>
+          <div class="stats"><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>5개 회사</span><span class="t-body-s var">질문 5개 · 최근 12.14</span></div>
+          <div class="row"><span class="t-body-s var">내 평가 평균</span><span class="badge b-mid">3.4 · 보통</span></div>
+        </div>
+        <div class="card c-card" data-tap>
+          <div><div class="t-body-s var">인성 질문 › 이직 사유</div><div class="t-title-m clamp2">지금 회사를 그만두려는 이유가 뭔가요?</div></div>
+          <div class="stats"><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>4개 회사</span><span class="t-body-s var">질문 4개 · 최근 12.14</span></div>
+          <div class="row"><span class="t-body-s var">내 평가 평균</span><span class="badge b-low">1.8 · 불만족</span></div>
+        </div>
+        <div class="card c-card" data-tap>
+          <div><div class="t-body-s var">직무 질문 › 문제 해결 사례 외 1개</div><div class="t-title-m clamp2">트래픽이 갑자기 몰리면 어떻게 대응하나요?</div></div>
+          <div class="stats"><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>4개 회사</span><span class="t-body-s var">질문 5개 · 최근 12.18</span></div>
+          <div class="row"><span class="t-body-s var">내 평가 평균</span><span class="badge b-mid">2.6 · 보통</span></div>
+        </div>
+      </div>
+    </div>
+    <nav class="navbar">
+      <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div>
+      <div class="nav-item on" data-tap><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div>
+      <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note">2-segment <code>SegmentedButton</code> "카테고리별 · 비슷한 질문" under the app bar; <b>카테고리별 is the default</b> and its view is unchanged (batch 3). In this view: the type chips are hidden (a group can span categories), the 2+ companies rule and the switch are kept (same ViewModel flag). Card = 11's anatomy with the group's representative question as the title and its category summary as the caption ("… 외 {n}개" when mixed). Sort = server order (proposed: most companies, then lower average). The info line is always visible in this view.</div>
+</div>
+
+<!-- ========== 6. 11 similar view: empty ========== -->
+<div class="state">
+  <div class="state-label">6. ‘비슷한 질문’ 보기 · 묶음 없음</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><div class="title">반복 질문</div></div>
+    <div class="seg" role="radiogroup" aria-label="모아보기 기준"><span data-tap>카테고리별</span><span class="on" data-tap><svg><use href="#i-check"/></svg>비슷한 질문</span></div>
+    <div class="content">
+      <div class="state-block" style="padding-top:72px">
+        <div class="state-icon"><svg class="i i48"><use href="#i-forum"/></svg></div>
+        <div class="t-title-m">아직 비슷한 질문 묶음이 없어요</div>
+        <div class="t-body-m var">여러 회사에서 문장이 비슷한 질문을 받으면 여기에 묶여요. 방금 기록한 질문은 반영되기까지 잠시 걸릴 수 있어요.</div>
+        <span class="btn btn-tonal" data-tap>카테고리별로 보기</span>
+      </div>
+    </div>
+    <nav class="navbar"><div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div><div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div><div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div><div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div></nav>
+  </div>
+  <div class="state-note">Empty with the switch off and no hidden groups. If groups exist only at one company, reuse 11's "nothing at 2+ companies" pattern with "묶음" wording and the tonal "회사 1곳만 나온 것도 보기". No questions at all → 11's existing "아직 기록한 질문이 없어요" state (segments hidden). Loading = 11's skeleton cards (segments stay interactive); error = 11's error block. Switching segments keeps each view's last data (no flash).</div>
+</div>
+
+<!-- ========== 7. Group detail ========== -->
+<div class="state">
+  <div class="state-label">7. 비슷한 질문 묶음 상세 (12 구조 재사용)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title">비슷한 질문 묶음</div></div>
+    <div class="content">
+      <div class="pad" style="display:flex;flex-direction:column;gap:var(--space-sm);padding-bottom:var(--space-lg)">
+        <div class="t-title-m">트래픽이 갑자기 몰리면 어떻게 대응하나요?</div>
+        <div class="row wrap"><span class="badge b-repeat icon"><svg><use href="#i-repeat"/></svg>4개 회사</span><span class="t-body-s var">질문 5개</span><span class="t-body-s var">내 평가 평균</span><span class="badge b-mid">2.6 · 보통</span></div>
+        <div class="row t-body-s var" style="align-items:flex-start;gap:4px"><svg style="width:16px;height:16px;fill:currentColor;flex:none"><use href="#i-info"/></svg><span>문장이 비슷한 질문끼리 묶은 후보예요. 다른 질문이 섞여 있을 수 있어요.</span></div>
+      </div>
+      <div class="divider"></div>
+      <div class="t-title-s var" style="padding:var(--space-lg) var(--space-lg) var(--space-sm)">묶인 질문 · 최근 면접 순</div>
+      <div class="list" style="gap:var(--space-sm)">
+        <div class="card" data-tap>
+          <div class="row" style="align-items:flex-start"><div class="grow"><div class="ellipsis"><span class="t-title-s">파랑물류테크</span><span class="t-body-s var"> · 백엔드 개발자</span></div><div class="t-body-s var">1차 면접 · 2026.12.18 (금)</div></div><span class="badge b-mid">3 · 보통</span></div>
+          <div class="t-title-m clamp3" style="margin-top:4px">주문이 몰리는 시간대에 서버가 버티지 못하면 어떻게 하실 건가요?</div>
+          <div class="t-body-s var">직무 질문 › 문제 해결 사례</div>
+          <div class="t-body-m var clamp2">큐를 두고 주문을 비동기로 처리하겠다고 답했지만 재시도 정책은 말하지 못했습니다.</div>
+        </div>
+        <div class="card" data-tap>
+          <div class="row" style="align-items:flex-start"><div class="grow"><div class="ellipsis"><span class="t-title-s">새벽소프트</span><span class="t-body-s var"> · 서버 개발자</span></div><div class="t-body-s var">2차 면접 · 2026.12.14 (월)</div></div><span class="badge b-low">2 · 불만족</span></div>
+          <div class="t-title-m clamp3" style="margin-top:4px">트래픽이 갑자기 10배로 늘면 어떤 순서로 대응하시겠어요?</div>
+          <div class="t-body-s var">직무 질문 › 문제 해결 사례</div>
+          <div class="t-body-m var clamp2">먼저 모니터링 지표로 병목 지점을 확인하고, 애플리케이션 서버를 수평 확장하겠다고 답했습니다.</div>
+        </div>
+        <div class="card" data-tap>
+          <div class="row" style="align-items:flex-start"><div class="grow"><div class="ellipsis"><span class="t-title-s">온결모빌리티</span><span class="t-body-s var"> · 백엔드 엔지니어</span></div><div class="t-body-s var">2차 면접 · 2026.12.08 (화)</div></div><span class="badge b-low">2 · 불만족</span></div>
+          <div class="t-title-m clamp3" style="margin-top:4px">접속자가 몰릴 때 가장 먼저 무엇을 확인하나요?</div>
+          <div class="t-body-s var">직무 질문 › 전문 지식</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="state-note">Route <code>/similar-groups/:groupId</code>. Same structure as 12, with two changes: the title area shows the representative question (the app bar says "비슷한 질문 묶음"), and each card adds a category line because members can come from different categories. The candidate notice is repeated here. Remaining items: 온결모빌리티 1차 2026.12.01 (화), 2점; 솔빛게임즈 2차 2026.11.27 (금), 4점. Tap → 09 (no pager). Empty / loading / error: same as 12, "묶음" wording ("이 묶음에 남은 질문이 없어요").</div>
+</div>
+
+<!-- ========== 8. DARK ========== -->
+<div class="state">
+  <div class="state-label">8. 다크 테마 (09 섹션)</div>
+  <div class="frame dark">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar scrolled"><span class="icon-btn on-surface"><svg class="i"><use href="#i-back"/></svg></span><div class="title">질문 기록</div><span class="icon-btn"><svg class="i"><use href="#i-edit"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-more"/></svg></span></div>
+    <div class="content">
+      <div class="block" style="padding-top:0"><div class="t-body-l answer">주문 실패와 관계없이 감사 로그는 남겨야 해서 로그 저장 메서드에 REQUIRES_NEW를 적용했다고 설명했습니다.</div></div>
+      <div class="block" style="padding-top:var(--space-xl)">
+        <div class="sim-head"><span class="t-title-s var">비슷한 질문 후보</span><span class="t-body-s var">2개</span></div>
+        <div class="t-body-s var" style="margin-top:-4px">문장이 비슷한 다른 질문이에요. 같은 질문이 아닐 수도 있어요.</div>
+        <div class="sim-list">
+          <div class="card sim-card" data-tap>
+            <div class="row" style="align-items:flex-start"><div class="grow"><div class="ellipsis"><span class="t-title-s">모래시계랩스</span><span class="t-body-s var"> · 1차 면접 · 2026.11.12 (목)</span></div></div><span class="badge b-low">2 · 불만족</span></div>
+            <div class="t-body-l clamp2">트랜잭션을 분리해야 했던 경험이 있으면 말씀해 주세요.</div>
+            <div class="t-body-s var">직무 질문 › 경력·프로젝트 경험</div>
+          </div>
+          <div class="card sim-card" data-tap>
+            <div class="row" style="align-items:flex-start"><div class="grow"><div class="ellipsis"><span class="t-title-s">다솜커머스</span><span class="t-body-s var"> · 1차 면접 · 2026.11.25 (수)</span></div></div><span class="badge b-high">5 · 매우 만족</span></div>
+            <div class="t-body-l clamp2">스프링 트랜잭션 전파 속성을 실무에서 어떻게 써 보셨나요?</div>
+            <div class="t-body-s var">직무 질문 › 전문 지식</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pager"><span class="btn btn-text icon-lead disabled" aria-disabled="true"><svg><use href="#i-chev-l"/></svg>이전 질문</span><span class="t-body-m var">1 / 7</span><span class="btn btn-text icon-trail">다음 질문<svg><use href="#i-chev-r"/></svg></span></div>
+  </div>
+  <div class="state-note">09 dark frame from batch 2 (no category link card: no other company in that category), but similar candidates exist in <b>other</b> categories. This is the case the section is for: the category grouping misses them, wording similarity finds them. With ≤ 3 candidates there is no "더 보기". All pairs are standard tokens.</div>
+</div>
+
+</div>
+</body>
+</html>
