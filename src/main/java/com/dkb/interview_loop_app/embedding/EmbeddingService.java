@@ -17,6 +17,8 @@ import java.util.Map;
 public class EmbeddingService implements AutoCloseable {
 
     public static final int DIMENSION = 768;
+    // 벡터를 만든 모델. 모델을 바꾸면 이 값이 다른 벡터를 다시 계산한다 (5단계 보충 작업)
+    public static final String MODEL = "jhgan/ko-sroberta-multitask@8fca7c9-int8";
 
     private final OrtEnvironment env = OrtEnvironment.getEnvironment();
     private final OrtSession session;
