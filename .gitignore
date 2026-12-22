@@ -35,3 +35,6 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### 임베딩 모델 (docs/setup.md 참고해 직접 내려받기) ###
+/models/
