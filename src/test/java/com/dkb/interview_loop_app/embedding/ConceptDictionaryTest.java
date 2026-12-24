@@ -6,11 +6,12 @@ import org.junit.jupiter.api.Test;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 // Spring 없이 사전만: 실제 concepts.yml을 읽는다
 class ConceptDictionaryTest {
 
-    ConceptDictionary dictionary = new ConceptDictionary();
+    ConceptDictionary dictionary = new ConceptDictionary(new SimilarityProperties(0.20, 0.25, 0.55, 10, 50, 0.15));
 
     @Test
     @DisplayName("다른 표현이라도 같은 개념으로 잡는다 (띄어쓰기·조사 무시)")
@@ -36,15 +37,40 @@ class ConceptDictionaryTest {
     }
 
     @Test
-    @DisplayName("같은 개념이면 +alpha, 반대 개념 쌍이면 -beta, 둘 다 아니면 0")
-    void adjust() {
-        Set<String> salary = dictionary.conceptsOf("희망 연봉은?");
-        Set<String> strength = dictionary.conceptsOf("본인의 강점은?");
-        Set<String> weakness = dictionary.conceptsOf("본인의 단점은?");
+    @DisplayName("같은 개념이면 +alpha, 반대 개념 쌍이면 -beta (반대 쌍은 주제도 달라 -gamma까지)")
+    void adjust_sameAndOpposite() {
+        assertThat(adjust("희망 연봉은?", "처우 수준은?")).isEqualTo(0.20);
+        assertThat(adjust("본인의 강점은?", "본인의 단점은?")).isEqualTo(-0.25 - 0.15);
+        assertThat(adjust("본인의 단점은?", "본인의 강점은?")).isEqualTo(-0.25 - 0.15);   // 순서 상관없음
+    }
 
-        assertThat(dictionary.adjust(salary, dictionary.conceptsOf("처우 수준은?"), 0.20, 0.15)).isEqualTo(0.20);
-        assertThat(dictionary.adjust(strength, weakness, 0.20, 0.15)).isEqualTo(-0.15);
-        assertThat(dictionary.adjust(weakness, strength, 0.20, 0.15)).isEqualTo(-0.15);   // 순서 상관없음
-        assertThat(dictionary.adjust(salary, strength, 0.20, 0.15)).isEqualTo(0.0);
+    @Test
+    @DisplayName("두 질문 모두 개념이 있는데 겹치는 개념이 없으면 -gamma")
+    void adjust_differentTopics() {
+        assertThat(adjust("Spring AOP의 동작 원리는?", "Spring Bean의 생명주기는?")).isEqualTo(-0.15);
+        assertThat(adjust("희망 연봉은?", "본인의 강점은?")).isEqualTo(-0.15);
+    }
+
+    @Test
+    @DisplayName("같은 개념이 있어도 한쪽만 직무 개념이면 -gamma (DI의 장점 ≠ 본인의 강점)")
+    void adjust_technicalVsPersonality() {
+        assertThat(adjust("Spring의 DI가 주는 장점은?", "본인의 강점은?")).isCloseTo(0.20 - 0.15, within(1e-9));
+    }
+
+    @Test
+    @DisplayName("한쪽이라도 개념이 없으면 주제 규칙을 적용하지 않음 (사전에 없는 표현일 수 있음)")
+    void adjust_noConcepts() {
+        assertThat(adjust("본인을 한 단어로 표현한다면?", "본인의 강점은?")).isEqualTo(0.0);
+        assertThat(adjust("브라우저의 교차 출처 정책 문제는?", "CORS 에러는 왜 발생하나요?")).isEqualTo(0.0);
+    }
+
+    @Test
+    @DisplayName("같은 길이 표현이 겹치면 한 글자 긴 표현이 이긴다 (직무를 선택한 > 선택한 이유)")
+    void jobMotive_beatsApplicationMotive() {
+        assertThat(dictionary.conceptsOf("이 직무를 선택한 이유가 뭔가요?")).containsExactly("직무동기");
+    }
+
+    private double adjust(String a, String b) {
+        return dictionary.adjust(dictionary.conceptsOf(a), dictionary.conceptsOf(b));
     }
 }

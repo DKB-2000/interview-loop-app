@@ -62,7 +62,7 @@ public class SimilarQuestionService {
                         return null;   // 그새 지워진 질문
                     }
                     double score = c.getSimilarity() + dictionary.adjust(
-                            targetConcepts, dictionary.conceptsOf(question.getContent()), props.alpha(), props.beta());
+                            targetConcepts, dictionary.conceptsOf(question.getContent()));
                     return new Scored(question, score);
                 })
                 .filter(Objects::nonNull)

@@ -80,7 +80,7 @@ public class SimilarGroupService {
         for (int i = 0; i < n; i++) {
             for (int j = i + 1; j < n; j++) {
                 double s = dot(all.get(i).getEmbedding(), all.get(j).getEmbedding())
-                        + dictionary.adjust(concepts.get(i), concepts.get(j), props.alpha(), props.beta());
+                        + dictionary.adjust(concepts.get(i), concepts.get(j));
                 score[i][j] = s;
                 score[j][i] = s;
             }

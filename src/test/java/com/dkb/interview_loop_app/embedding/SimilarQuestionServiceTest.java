@@ -55,7 +55,7 @@ class SimilarQuestionServiceTest {
 
     static final String TARGET = "희망 연봉이 어떻게 되나요?";
     static final String SALARY = "원하시는 처우 수준을 말씀해 주세요.";   // 코사인 0.45 + 같은 개념(연봉) 0.20 = 0.65
-    static final String THREAD = "프로세스와 스레드의 차이는?";          // 코사인 0.60, 사전 보정 없음 = 0.60
+    static final String PLAIN = "본인을 한 단어로 표현한다면?";          // 코사인 0.60, 개념 없음 → 보정 없음 = 0.60
     static final String GC = "가비지 컬렉션은 어떻게 동작하나요?";       // 코사인 0.30 → 기준값 0.55 미만
 
     Long interviewId;
@@ -65,7 +65,7 @@ class SimilarQuestionServiceTest {
     void setUp() {
         given(embeddingService.embed(TARGET)).willReturn(vectorWithCosine(1.0));
         given(embeddingService.embed(SALARY)).willReturn(vectorWithCosine(0.45));
-        given(embeddingService.embed(THREAD)).willReturn(vectorWithCosine(0.60));
+        given(embeddingService.embed(PLAIN)).willReturn(vectorWithCosine(0.60));
         given(embeddingService.embed(GC)).willReturn(vectorWithCosine(0.30));
 
         Application application = applicationRepository.save(new Application("새벽소프트", "백엔드 개발자",
@@ -85,15 +85,15 @@ class SimilarQuestionServiceTest {
     void findSimilar_ranksByAdjustedScore() {
         Question target = createAndWaitForEmbedding(TARGET);
         Question salary = createAndWaitForEmbedding(SALARY);
-        Question thread = createAndWaitForEmbedding(THREAD);
+        Question plain = createAndWaitForEmbedding(PLAIN);
         createAndWaitForEmbedding(GC);
 
         SimilarQuestionsResponse response = similarQuestionService.findSimilar(target.getId());
 
         assertThat(response.status()).isEqualTo(SimilarityStatus.READY);
-        // 코사인만 보면 스레드(0.60)가 처우(0.45)보다 앞이지만, 같은 개념 보정으로 처우가 1등
+        // 코사인만 보면 개념 없는 질문(0.60)가 처우(0.45)보다 앞이지만, 같은 개념 보정으로 처우가 1등
         assertThat(response.items()).extracting(SimilarQuestionItemResponse::questionId)
-                .containsExactly(salary.getId(), thread.getId());
+                .containsExactly(salary.getId(), plain.getId());
         SimilarQuestionItemResponse first = response.items().getFirst();
         assertThat(first.companyName()).isEqualTo("새벽소프트");
         assertThat(first.round()).isEqualTo(1);
