@@ -1,5 +1,6 @@
 package com.dkb.interview_loop_app.embedding;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -31,4 +32,8 @@ public interface QuestionEmbeddingRepository extends JpaRepository<QuestionEmbed
             order by q.id
             """)
     List<Long> findQuestionIdsNeedingEmbedding(@Param("model") String model);
+
+    // 묶음 계산용: 현재 모델의 벡터 전부를 질문·면접·회사·카테고리와 함께 (쿼리 1번)
+    @EntityGraph(attributePaths = {"question", "question.interview", "question.interview.application", "question.category"})
+    List<QuestionEmbedding> findAllByModel(String model);
 }

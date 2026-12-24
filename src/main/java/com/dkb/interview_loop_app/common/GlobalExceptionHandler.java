@@ -13,6 +13,7 @@ import com.dkb.interview_loop_app.application.InvalidSortPropertyException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import com.dkb.interview_loop_app.question.QuestionNotFoundException;
+import com.dkb.interview_loop_app.embedding.SimilarGroupNotFoundException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -69,6 +70,11 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
+
+    @ExceptionHandler(SimilarGroupNotFoundException.class)
+    public ProblemDetail handleSimilarGroupNotFound(SimilarGroupNotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
 
     @ExceptionHandler(QuestionNotFoundException.class)
     public ProblemDetail handleQuestionNotFound(QuestionNotFoundException e) {
