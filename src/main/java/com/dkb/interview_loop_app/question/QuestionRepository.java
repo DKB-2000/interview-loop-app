@@ -3,6 +3,7 @@ package com.dkb.interview_loop_app.question;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,6 +14,10 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
 
     @EntityGraph(attributePaths = "category")
     Optional<Question> findById(Long id);
+
+    // 비슷한 질문 후보를 면접·지원 내역·카테고리와 함께 쿼리 1번으로 (N+1 방지). 순서는 보장되지 않음
+    @EntityGraph(attributePaths = {"interview", "interview.application", "category"})
+    List<Question> findByIdIn(Collection<Long> ids);
 
     boolean existsByCategoryId(Long categoryId);
 }
