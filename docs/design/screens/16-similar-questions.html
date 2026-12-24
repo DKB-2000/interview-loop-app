@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>16 비슷한 질문 후보 (제안) · interview-loop</title>
+<title>16 비슷한 질문 후보 · interview-loop</title>
 <style>
 /* ===== Tokens (docs/design/tokens.md v1) — identical block in every screen file ===== */
 :root{
@@ -162,8 +162,8 @@ svg.i48{width:48px;height:48px}
   <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6 2v6h.01L6 8.01 10 12l-4 4 .01.01H6V22h12v-5.99h-.01L18 16l-4-4 4-3.99-.01-.01H18V2H6zm10 14.5V20H8v-3.5l4-4 4 4zm-4-5l-4-4V4h8v3.5l-4 4z"/></symbol>
 </svg>
 
-<h1 class="board-title">16 비슷한 질문 후보 · 제안 (batch 5, 2026-12-22) — 09 섹션 + 11 보기 전환 + 묶음 상세</h1>
-<p class="board-desc"><b>Proposal; the backend is not built.</b> Planned: <code>GET /questions/{id}/similar</code> (ranked) and similar-question groups (names not final; every field used here is an API gap in <code>handoff/16-similar-questions.md</code>). Results are <b>candidates, not certain matches</b>, and a just-saved question may have none for a moment (embeddings are computed asynchronously). Copy says "비슷한 질문 후보" / "문장이 비슷한" and never "AI", "같은 질문", a percentage or a score (decision 70). Placement: (1) a section at the bottom of <b>09 질문 기록</b>, under the existing category link card; (2) a second view in <b>11 반복 질문</b> switched by a SegmentedButton, 카테고리별 stays the default; (3) a group detail that reuses 12's card anatomy.</p>
+<h1 class="board-title">16 비슷한 질문 후보 (batch 5, 2026-12-22 · API 반영 2026-12-24) — 09 섹션 + 11 보기 전환 + 묶음 상세</h1>
+<p class="board-desc"><b>Backend built 2026-12-24; placement approved by the owner; the 09 section is shipped.</b> API: <code>GET /questions/{id}/similar</code> (status PENDING/READY, ≤ 10 items, no score), <code>GET /similar-groups</code> and <code>GET /similar-groups/{groupId}</code>; field names are in <code>handoff/16-similar-questions.md</code> ("Built API"). Results are <b>candidates, not certain matches</b>, and a just-saved question is PENDING for a moment (embeddings are computed asynchronously). Copy says "비슷한 질문 후보" / "문장이 비슷한" and never "AI", "같은 질문", a percentage or a score (decision 70). Placement: (1) a section at the bottom of <b>09 질문 기록</b>, under the existing category link card; (2) a second view in <b>11 반복 질문</b> switched by a SegmentedButton, 카테고리별 stays the default; (3) a group detail that reuses 12's card anatomy.</p>
 <input type="checkbox" id="show-targets"><label class="toggle" for="show-targets">터치 영역 표시 (48dp 대상 요소에 점선)</label>
 
 <div class="board">
@@ -222,9 +222,9 @@ svg.i48{width:48px;height:48px}
   <div class="state-note">Same 09 as batch 2 (question "트래픽이 갑자기 10배로 늘면 어떤 순서로 대응하시겠어요?", 새벽소프트 2차 면접), scrolled to the end. New section <b>below</b> the category link card: header + "{n}개", one caption line, the first 3 candidates in server rank order, then <code>TextButton</code> "후보 {k}개 더 보기" expanding inline (→ "접기"). Candidate card = 12's anatomy, compact: company · round · date, rating badge, question (2 lines), category line. <b>No score or %</b> (decision 70). Tap → 09 of that question (new route, no pager). Candidates can come from any company, including other interviews of the same application.</div>
 </div>
 
-<!-- ========== 2. 09 section: just saved / none ========== -->
+<!-- ========== 2. 09 section: PENDING / none ========== -->
 <div class="state">
-  <div class="state-label">2. 후보 없음 · 방금 저장한 질문</div>
+  <div class="state-label">2. 후보 찾는 중 (status PENDING) · 후보 없음</div>
   <div class="frame">
     <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
     <div class="appbar">
@@ -255,7 +255,7 @@ svg.i48{width:48px;height:48px}
       </div>
     </div>
   </div>
-  <div class="state-note"><b>Just saved</b> (09 opened from 10 after create/edit of the content): neutral box (<code>surfaceContainerHighest</code>, <code>hourglass_empty</code>), "다시 확인" refetches; the client also refetches once automatically after ~5 s. <b>No candidates</b> (not just saved, or still empty after the auto-retry): same box with <code>info_outline</code>, "아직 비슷한 질문 후보가 없어요" / "다른 면접에서 문장이 비슷한 질문을 기록하면 여기에 보여요." and no button. If the API later reports "not computed yet" explicitly, use that instead of the just-saved flag (API gap 3).</div>
+  <div class="state-note"><b>Pending</b> (<code>status == PENDING</code>: the vector is not computed yet, usually right after create or a content edit): neutral box (<code>surfaceContainerHighest</code>, <code>hourglass_empty</code>), "다시 확인" refetches; while PENDING the client also refetches once automatically after 5 s, and keeps this box if it is still PENDING. <b>No candidates</b> (<code>READY</code> with empty items): same box with <code>info_outline</code>, "아직 비슷한 질문 후보가 없어요" / "다른 면접에서 문장이 비슷한 질문을 기록하면 여기에 보여요." and no button. No client <code>justSaved</code> flag (decision 75).</div>
 </div>
 
 <!-- ========== 3. 09 section: loading ========== -->
