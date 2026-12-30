@@ -15,7 +15,13 @@ public class AuthController {
 
     @PostMapping("/auth/signup")
     @ResponseStatus(HttpStatus.CREATED)
-    public void signup(@Valid @RequestBody SignupRequest request) {
-        authService.signup(request);   // 3단계에서 토큰을 응답하도록 변경
+    public TokenResponse signup(@Valid @RequestBody SignupRequest request) {
+        return authService.signup(request);
     }
+
+    @PostMapping("/auth/login")
+    public TokenResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
+    }
+
 }

@@ -2,6 +2,7 @@ package com.dkb.interview_loop_app.auth;
 
 import com.dkb.interview_loop_app.user.User;
 import com.dkb.interview_loop_app.user.UserRepository;
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,18 +14,29 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-// 실제 PostgreSQL에서 저장 결과와 중복 처리를 확인
+// 실제 PostgreSQL에서 가입, 중복 처리, 로그인을 확인
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers
-@Import({AuthService.class, AuthServiceTest.PasswordConfig.class})
+@Import({AuthService.class, TokenService.class, AuthServiceTest.AuthConfig.class})
 class AuthServiceTest {
 
     @Container
@@ -33,7 +45,20 @@ class AuthServiceTest {
 
     // @DataJpaTest는 SecurityConfig를 읽지 않으므로 필요한 Bean만 만든다
     @TestConfiguration
-    static class PasswordConfig {
+    static class AuthConfig {
+        private final SecretKey key = new SecretKeySpec(
+                "test-secret-test-secret-test-secret".getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+
+        @Bean
+        JwtEncoder jwtEncoder() {
+            return new NimbusJwtEncoder(new ImmutableSecret<>(key));
+        }
+
+        @Bean
+        JwtDecoder jwtDecoder() {
+            return NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
+        }
+
         @Bean
         PasswordEncoder passwordEncoder() {
             return PasswordEncoderFactories.createDelegatingPasswordEncoder();
@@ -48,6 +73,9 @@ class AuthServiceTest {
 
     @Autowired
     PasswordEncoder passwordEncoder;
+
+    @Autowired
+    JwtDecoder jwtDecoder;
 
     @Test
     @DisplayName("이메일은 소문자로, 비밀번호는 해시로 저장한다")
@@ -66,5 +94,30 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.signup(new SignupRequest("ME@example.com", "password2")))
                 .isInstanceOf(EmailAlreadyUsedException.class);
+    }
+
+    @Test
+    @DisplayName("로그인하면 사용자 id가 담긴 30분짜리 토큰을 준다 (이메일 대소문자는 구분하지 않음)")
+    void login_success() {
+        authService.signup(new SignupRequest("me@example.com", "password1"));
+
+        TokenResponse response = authService.login(new LoginRequest("ME@example.com", "password1"));
+
+        User user = userRepository.findByEmail("me@example.com").orElseThrow();
+        Jwt jwt = jwtDecoder.decode(response.accessToken());
+        assertThat(jwt.getSubject()).isEqualTo(user.getId().toString());
+        assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(Duration.ofMinutes(30));
+        assertThat(response.expiresIn()).isEqualTo(1800);
+    }
+
+    @Test
+    @DisplayName("틀린 비밀번호와 없는 이메일은 같은 예외로 처리한다")
+    void login_invalid() {
+        authService.signup(new SignupRequest("me@example.com", "password1"));
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("me@example.com", "wrong")))
+                .isInstanceOf(InvalidCredentialsException.class);
+        assertThatThrownBy(() -> authService.login(new LoginRequest("nobody@example.com", "password1")))
+                .isInstanceOf(InvalidCredentialsException.class);
     }
 }

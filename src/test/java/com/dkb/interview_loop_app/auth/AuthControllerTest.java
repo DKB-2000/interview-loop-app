@@ -11,8 +11,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
-import static org.mockito.BDDMockito.willThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -28,7 +28,15 @@ class AuthControllerTest {
     AuthService authService;
 
     private ResultActions signup(String email, String password) throws Exception {
-        return mockMvc.perform(post("/auth/signup")
+        return send("/auth/signup", email, password);
+    }
+
+    private ResultActions login(String email, String password) throws Exception {
+        return send("/auth/login", email, password);
+    }
+
+    private ResultActions send(String path, String email, String password) throws Exception {
+        return mockMvc.perform(post(path)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"email": "%s", "password": "%s"}
@@ -36,9 +44,13 @@ class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("가입에 성공하면 201")
+    @DisplayName("가입에 성공하면 201과 토큰")
     void signup_success() throws Exception {
-        signup("me@example.com", "password1").andExpect(status().isCreated());
+        given(authService.signup(any())).willReturn(new TokenResponse("access", 1800));
+        signup("me@example.com", "password1")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.accessToken").value("access"))
+                .andExpect(jsonPath("$.expiresIn").value(1800));
     }
 
     @Test
@@ -62,7 +74,33 @@ class AuthControllerTest {
     @Test
     @DisplayName("이미 가입된 이메일이면 409")
     void signup_duplicate() throws Exception {
-        willThrow(new EmailAlreadyUsedException()).given(authService).signup(any());
+        given(authService.signup(any())).willThrow(new EmailAlreadyUsedException());
         signup("me@example.com", "password1").andExpect(status().isConflict());
+    }
+
+    @Test
+    @DisplayName("로그인에 성공하면 200과 토큰")
+    void login_success() throws Exception {
+        given(authService.login(any())).willReturn(new TokenResponse("access", 1800));
+        login("me@example.com", "password1")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("access"));
+    }
+
+    @Test
+    @DisplayName("이메일이나 비밀번호가 틀리면 401 (짧은 비밀번호도 400이 아님)")
+    void login_invalidCredentials() throws Exception {
+        given(authService.login(any())).willThrow(new InvalidCredentialsException());
+        login("me@example.com", "short").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("로그인 값이 비어 있으면 400과 필드 에러 2개, Service는 호출하지 않는다")
+    void login_empty() throws Exception {
+        login("", "")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.email").exists())
+                .andExpect(jsonPath("$.errors.password").exists());
+        then(authService).shouldHaveNoInteractions();
     }
 }

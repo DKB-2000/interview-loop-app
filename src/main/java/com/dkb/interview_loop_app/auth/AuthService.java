@@ -2,7 +2,6 @@ package com.dkb.interview_loop_app.auth;
 
 import com.dkb.interview_loop_app.user.User;
 import com.dkb.interview_loop_app.user.UserRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -11,13 +10,21 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Locale;
 
 @Service
-@RequiredArgsConstructor
 public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final TokenService tokenService;
+    private final String dummyHash;   // 없는 이메일일 때도 비밀번호를 비교하기 위한 값
+
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, TokenService tokenService) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.tokenService = tokenService;
+        this.dummyHash = passwordEncoder.encode("dummy-password");
+    }
 
     @Transactional
-    public void signup(SignupRequest request) {
+    public TokenResponse signup(SignupRequest request) {
         String email = normalize(request.email());
         if (userRepository.existsByEmail(email)) {
             throw new EmailAlreadyUsedException();
@@ -28,6 +35,18 @@ public class AuthService {
         } catch (DataIntegrityViolationException e) {   // 같은 이메일로 동시에 가입한 경우
             throw new EmailAlreadyUsedException();
         }
+        return tokenService.issue(user);
+    }
+
+    @Transactional(readOnly = true)
+    public TokenResponse login(LoginRequest request) {
+        User user = userRepository.findByEmail(normalize(request.email())).orElse(null);
+        String hash = user != null ? user.getPasswordHash() : dummyHash;   // 응답 시간으로 가입 여부가 드러나지 않게
+        boolean matches = passwordEncoder.matches(request.password(), hash);
+        if (user == null || !matches) {
+            throw new InvalidCredentialsException();
+        }
+        return tokenService.issue(user);
     }
 
     // Me@Example.com과 me@example.com을 같은 이메일로 취급
