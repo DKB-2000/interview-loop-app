@@ -1,5 +1,6 @@
 package com.dkb.interview_loop_app.interview;
 
+import com.dkb.interview_loop_app.auth.SecurityConfig;
 import com.dkb.interview_loop_app.application.Application;
 import com.dkb.interview_loop_app.application.ApplicationSource;
 import com.dkb.interview_loop_app.application.StageType;
@@ -7,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -22,6 +24,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(InterviewController.class)
+@Import(SecurityConfig.class)
 class InterviewControllerTest {
 
     @Autowired

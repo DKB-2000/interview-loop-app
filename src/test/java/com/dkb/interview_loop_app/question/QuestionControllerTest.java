@@ -1,5 +1,6 @@
 package com.dkb.interview_loop_app.question;
 
+import com.dkb.interview_loop_app.auth.SecurityConfig;
 import com.dkb.interview_loop_app.application.Application;
 import com.dkb.interview_loop_app.application.ApplicationSource;
 import com.dkb.interview_loop_app.application.StageType;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -28,6 +30,7 @@ import com.dkb.interview_loop_app.category.QuestionType;
 
 
 @WebMvcTest(QuestionController.class)
+@Import(SecurityConfig.class)
 class QuestionControllerTest {
 
     @Autowired

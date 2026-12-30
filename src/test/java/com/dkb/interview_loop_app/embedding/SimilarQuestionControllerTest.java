@@ -1,11 +1,13 @@
 package com.dkb.interview_loop_app.embedding;
 
+import com.dkb.interview_loop_app.auth.SecurityConfig;
 import com.dkb.interview_loop_app.category.QuestionType;
 import com.dkb.interview_loop_app.question.QuestionNotFoundException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -17,6 +19,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(SimilarQuestionController.class)
+@Import(SecurityConfig.class)
 class SimilarQuestionControllerTest {
     @Autowired
     MockMvc mockMvc;

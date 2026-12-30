@@ -39,6 +39,8 @@ dependencies {
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	testAnnotationProcessor 'org.projectlombok:lombok'
+	implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'   // Spring Security + JWT 검사
+	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'                  // 테스트에서 가짜 로그인
 }
 
 tasks.named('test') {
