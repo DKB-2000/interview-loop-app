@@ -146,7 +146,7 @@ svg.i48{width:48px;height:48px}
 </svg>
 
 <h1 class="board-title">14 설정 · 15 회원 탈퇴 · 오픈소스 라이선스 · batch 5 (2026-12-22)</h1>
-<p class="board-desc">Top-level destination 4 / 4. Kept minimal: account (planned, auth not built), privacy policy, open-source licenses, app version. No theme/notification/language settings (the app has none to offer; decision 66). <b>Auth is not built</b>: the account section, logout and 회원 탈퇴 are planned UI; every endpoint they need is an API gap in <code>handoff/14-settings.md</code>. Frame 2 is what the current (pre-auth) build ships. Screen 15 (account deletion) is designed in this file because it is part of the settings flow (decision 67).</p>
+<p class="board-desc">Top-level destination 4 / 4. Kept minimal: account (planned, auth not built), privacy policy, open-source licenses, app version. No theme/notification/language settings (the app has none to offer; decision 66). <b>Auth is planned, not built</b>: the account section, logout and 회원 탈퇴 use the planned <code>GET /me</code>, <code>POST /auth/logout</code> and <code>DELETE /me</code> (updated 2026-12-29, see <code>handoff/14-settings.md</code>). Frame 2 is what the current (pre-auth) build ships. Screen 15 (account deletion) is designed in this file because it is part of the settings flow (decision 67).</p>
 <input type="checkbox" id="show-targets"><label class="toggle" for="show-targets">터치 영역 표시 (48dp 대상 요소에 점선)</label>
 
 <div class="board">
@@ -197,7 +197,7 @@ svg.i48{width:48px;height:48px}
       <div class="nav-item on" data-tap><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
     </nav>
   </div>
-  <div class="state-note"><code>ListView</code> of <code>ListTile</code>s with two section headers. Account row is display-only (no chevron, not tappable). 로그아웃 → dialog (frame 5). 회원 탈퇴 → push 15 (frame 6). 개인정보처리방침 opens the external https page (<code>url_launcher</code>, <code>LaunchMode.externalApplication</code>); <code>open_in_new</code> tells users they leave the app. 앱 버전 from <code>package_info_plus</code> "{version} ({buildNumber})", not tappable. The email is sample data; the field that carries it is an API gap.</div>
+  <div class="state-note"><code>ListView</code> of <code>ListTile</code>s with two section headers. Account row is display-only (no chevron, not tappable). 로그아웃 → dialog (frame 5). 회원 탈퇴 → push 15 (frame 6). 개인정보처리방침 opens the external https page (<code>url_launcher</code>, <code>LaunchMode.externalApplication</code>); <code>open_in_new</code> tells users they leave the app. 앱 버전 from <code>package_info_plus</code> "{version} ({buildNumber})", not tappable. The email is sample data; it comes from <code>GET /me</code> (planned).</div>
 </div>
 
 <!-- ========== 2. PRE-AUTH BUILD ========== -->
@@ -267,7 +267,7 @@ svg.i48{width:48px;height:48px}
     </div>
     <nav class="navbar"><div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div><div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div><div class="nav-item"><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div><div class="nav-item on"><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div></nav>
   </div>
-  <div class="state-note">Inline, not full-screen: one failed row must not hide the privacy policy or the deletion path (Play requires deletion to stay reachable). Icon <code>error_outline</code> in <code>error</code> + text, so it is not color alone. 401 (session expired) is not this state: the app's global auth handling sends the user to 02 로그인 (API gap).</div>
+  <div class="state-note">Inline, not full-screen: one failed row must not hide the privacy policy or the deletion path (Play requires deletion to stay reachable). Icon <code>error_outline</code> in <code>error</code> + text, so it is not color alone. An expired session is not this state: when the silent refresh is rejected, the app goes to 02 로그인 with a notice (<code>handoff/01-auth-entry.md</code>).</div>
 </div>
 
 <!-- ========== 5. LOGOUT DIALOG ========== -->
@@ -288,7 +288,7 @@ svg.i48{width:48px;height:48px}
       <div class="d-actions"><span class="btn btn-text" data-tap>취소</span><span class="btn btn-text" data-tap>로그아웃</span></div>
     </div>
   </div>
-  <div class="state-note"><code>AlertDialog</code>. 로그아웃 is <b>not</b> red: nothing is destroyed. On confirm: call the logout endpoint if one exists (API gap), always clear the stored token locally even if that call fails, clear in-memory caches/ViewModels, then <code>go('/login')</code> replacing the whole stack. No SnackBar (the login screen is the feedback).</div>
+  <div class="state-note"><code>AlertDialog</code>. 로그아웃 is <b>not</b> red: nothing is destroyed. On confirm: call <code>POST /auth/logout</code> (planned), always clear the stored tokens and email locally even if that call fails, clear in-memory caches/ViewModels, then <code>go('/login')</code> replacing the whole stack. No SnackBar (the login screen is the feedback).</div>
 </div>
 
 <!-- ========== 6. ACCOUNT DELETION (15), unchecked ========== -->
@@ -363,7 +363,7 @@ svg.i48{width:48px;height:48px}
     <div class="bottom-bar" style="padding-bottom:88px"><span class="btn btn-danger block" data-tap>회원 탈퇴</span></div>
     <div class="snackbar" role="alert"><span class="grow">탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.</span><span class="act" data-tap>다시 시도</span></div>
   </div>
-  <div class="state-note">Network / 5xx: stay, checkbox stays checked, button re-enabled, SnackBar with "다시 시도" (same request). Nothing was deleted from the user's point of view, so no extra explanation. 401: send to 02 로그인 with "다시 로그인한 뒤 탈퇴를 진행해 주세요." (API gap: whether deletion needs recent re-authentication). Never show ProblemDetail <code>detail</code> verbatim.</div>
+  <div class="state-note">Network / 5xx: stay, checkbox stays checked, button re-enabled, SnackBar with "다시 시도" (same request). Nothing was deleted from the user's point of view, so no extra explanation. Session ended (refresh rejected): go to 02 로그인 with the inline notice "탈퇴하려면 다시 로그인한 뒤 설정에서 진행해 주세요." No password re-entry (decided 2026-12-29). Never show ProblemDetail <code>detail</code> verbatim.</div>
 </div>
 
 <!-- ========== 9. OPEN-SOURCE LICENSES ========== -->
@@ -378,7 +378,7 @@ svg.i48{width:48px;height:48px}
         <div class="t-body-s var" style="margin-top:-8px">비슷한 질문 후보를 찾을 때 서버에서 사용해요. 앱에는 포함되어 있지 않아요.</div>
         <div class="lic-card">
           <div class="t-title-m">ko-sroberta-multitask</div>
-          <div class="kv t-body-s"><span class="var">만든 이</span><span>jhgan</span><span class="var">라이선스</span><span>CC BY-SA 4.0</span><span class="var">변경 사항</span><span>ONNX 형식으로 변환하고 int8로 양자화해 사용</span></div>
+          <div class="kv t-body-s"><span class="var">만든 이</span><span>jhgan</span><span class="var">라이선스</span><span>CC BY-SA 4.0</span><span class="var">변경 사항</span><span>제작자가 배포한 int8 ONNX 버전을 수정 없이 사용</span></div>
           <div class="link-row" data-tap role="link"><svg><use href="#i-open"/></svg>모델 페이지 보기</div>
         </div>
         <div class="lic-card">

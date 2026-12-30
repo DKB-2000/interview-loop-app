@@ -169,3 +169,29 @@ Dated log. Newest batch at the bottom. Format: decision → reason → alternati
 ## 2026-12-24 · 16 updated to the built API
 
 75. **16 now follows the built similar-question API, and the pending box is driven by the server's `status`, not by the client.** `GET /questions/{id}/similar` returns `status: PENDING | READY` and up to 10 items with no score. `GET /similar-groups` and `GET /similar-groups/{groupId}` return the group summary and members. Handoff gaps 1–5 are closed and are now listed under "Built API" with the real field names. Gaps 6 (exclude the same application or interview) and 7 (ownership after auth) stay open. This supersedes decision 72's `justSaved` flag. `PENDING` shows "비슷한 질문을 찾고 있어요". While the status is PENDING, the client refetches once automatically after 5 s, and "다시 확인" stays available. If the second response is still PENDING, the pending box stays. Falling back to the empty copy would say "no candidates" when the server says "not computed yet". `READY` with no items shows the plain empty box. No other states changed, and neither did the layout. The owner approved the placement in decision 71 (A: 09 section, B: 11 second view). Open question 1 is resolved, and C is B's drill-down. Section A is shipped in the app. A null `averageRating` hides the rating row. This is defensive only, because rating is required. Copy rules (decision 70) are unchanged. The groups mix questions at times while tuning continues, and the caveat lines already cover that.
+
+## 2026-12-29 · Batch 6 (01, 02, 03; 14 update)
+
+76. **The splash decides from local data only; the network is never part of launch.** A stored refresh token → 04 at once, none → 02. The token refresh runs behind 04's own loading skeleton. A splash that waited for `/auth/refresh` would need its own timeout, error and retry states, and would make every offline launch slow. The cost: a user whose session has expired sees 04's skeleton for a moment before 02. There is no Flutter splash page, because Android 12+ already shows a system splash and a second one would only add time. **Only a 401 from `/auth/refresh` ends a session.** Offline, timeout and 5xx keep the tokens, and the current screen shows its normal error state.
+
+77. **02 and 03 have a full-width button in the page, not "저장" in the app bar.** The 06/08/10 convention (decision 49) is for editing dialogs over existing content. Signing in is a short single task, and people look for the button under the fields. 02 has no app bar because it is the root. 01, 02 and 03 share one file, as 14 and 15 do, because they are one flow with shared field rules.
+
+78. **Error placement follows what is known.** A field problem or a 409 goes under its field. A 401 goes into a notice above the fields with no red borders, because the server never says which value is wrong. Connection and server failures use a SnackBar with "다시 시도" (decision 49), and the text names the kind of failure so users don't blame their password. The "확인이 필요한 항목이 {n}개" SnackBar is left out: all fields fit on one page. 409 offers "이 이메일로 로그인", the same idea as "기존 카테고리 선택" (decision 29).
+
+79. **The session-expired message is an inline notice, not a SnackBar.** It explains why the user is suddenly on another screen, and a SnackBar would be gone before they read it. It uses the neutral notice style of decision 40, since nothing went wrong. The email is prefilled after an expired session, but not after logout or deletion, where the user chose to leave. The 401 case of 15 now uses the same notice instead of its SnackBar (changes decision 67's flow slightly). The deletion thank-you stays a SnackBar, because it needs no action.
+
+80. **A forgotten password is stated, not hidden.** v1 has no reset. 03 says so next to the password fields, where the user can still act on it, and the 401 notice on 02 says so when it matters. No "비밀번호 찾기" link that leads nowhere. Alternative: saying nothing. Rejected, because users would keep searching for a function that doesn't exist.
+
+81. **03 has a 비밀번호 확인 field, checked only on the device.** A visibility toggle alone is the lighter pattern, but in v1 a mistyped password locks the user out for good. One extra field is a small price. Remove it, together with the note, when reset ships. One toggle controls both fields. Passwords are never trimmed.
+
+82. **Sign-in and sign-up always land on 04.** Returning to the earlier screen would need the old stack and its data, and another person may be signing in. Sign-up adds the SnackBar "회원가입이 완료되었어요", because being signed in right away may surprise. Its next step is 04's existing empty state. There is no onboarding.
+
+83. **No autofocus on 02 and 03.** An open keyboard would hide the 회원가입 link on 02 and the privacy link on 03, which new users should see. This differs from 06/10, where typing is the only purpose. Autofill suggestions still appear when a field is tapped.
+
+84. **The privacy policy is linked above "가입하기" with a neutral sentence and no checkbox.** The copy doesn't say "가입하면 동의하는 것으로", because no legal basis has been checked. Whether consent is needed is open question 3 in the handoff. The URL is one app constant shared with 14.
+
+85. **14/15 now name the planned endpoints** (`GET /me`, `POST /auth/logout`, `DELETE /me`). Decided: the release app requires login, and 15 keeps the checkbox only, without password re-entry. Batch 6 adds **no new color, type, spacing or shape tokens**, only two icons (`visibility_outlined`, `visibility_off_outlined`; tokens.md §6 and §10). Sample account as in decision 74. The splash icon in the mockup is a placeholder.
+
+## 2026-12-30 · License wording (14)
+
+86. **ko-sroberta-multitask 변경 사항 now reads "제작자가 배포한 int8 ONNX 버전을 수정 없이 사용"** (replaces the text in decision 68; user decision). The old text implied that we converted and quantized the model, but the server uses the author's published `onnx/model_qint8_avx512_vnni.onnx` as is (`docs/setup.md`).

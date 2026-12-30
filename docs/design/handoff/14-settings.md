@@ -1,8 +1,8 @@
 # 14 Settings (설정) · 15 Account deletion (회원 탈퇴) · Open-source licenses
 
-Mockup: `../screens/14-settings.html` · Tokens: `../tokens.md` · 2026-12-22 (batch 5) · decisions 66–69
+Mockup: `../screens/14-settings.html` · Tokens: `../tokens.md` · 2026-12-22 (batch 5) · decisions 66–69 · **updated 2026-12-29 (batch 6, decisions 79, 85): planned auth contract filled in**
 
-> **Auth is not built.** Everything in the 계정 section, logout and 15 회원 탈퇴 is **planned UI**. Endpoint paths and field names below are descriptions of what is needed, not real names; see "API gaps". The pre-auth build ships frame 2 only.
+> **Auth is planned, not built.** The endpoints below come from the contract in project-context ("Auth API contract") and may still change until `/v3/api-docs` shows them. The pre-auth build ships frame 2 only. Login, sign-up and session rules: `01-auth-entry.md`.
 
 ## Purpose
 - 14: the one place for account actions (logout, delete account) and the legally required information (privacy policy, open-source licenses, app version). Nothing else: the app has no preferences worth a setting (decision 66).
@@ -59,7 +59,7 @@ Mockup: `../screens/14-settings.html` · Tokens: `../tokens.md` · 2026-12-22 (b
    - `TextButton.icon` (`open_in_new` 18) "모델 페이지 보기" → external browser. Min height 48.
    | Card | 만든 이 | 라이선스 | 3rd row | Link |
    |---|---|---|---|---|
-   | ko-sroberta-multitask | jhgan | CC BY-SA 4.0 | 변경 사항: "ONNX 형식으로 변환하고 int8로 양자화해 사용" | https://huggingface.co/jhgan/ko-sroberta-multitask |
+   | ko-sroberta-multitask | jhgan | CC BY-SA 4.0 | 변경 사항: "제작자가 배포한 int8 ONNX 버전을 수정 없이 사용" | https://huggingface.co/jhgan/ko-sroberta-multitask |
    | klue/roberta-base | KLUE Benchmark (Park 외, 2021) | CC BY-SA 4.0 (**confirm**, open question 3) | 관계: "ko-sroberta-multitask의 기반 모델" | https://huggingface.co/klue/roberta-base |
 4. `TextButton.icon` "CC BY-SA 4.0 라이선스 전문" → https://creativecommons.org/licenses/by-sa/4.0/deed.ko
 5. `Divider`, then `ListTile` (two-line) "앱에 포함된 오픈소스" / "Flutter 패키지, Pretendard 글꼴, Material Icons", trailing `chevron_right` → `showLicensePage(context: context, applicationName: 'interview-loop', applicationVersion: '{version} ({buildNumber})')`.
@@ -70,10 +70,10 @@ Sources checked 2026-12-22: the ko-sentence-transformers GitHub README states "C
 ## Data binding
 | UI element | Source | Format rule |
 |---|---|---|
-| Account row title, 15 identifier | **API gap 1** (current-user data; e.g. email) | as returned; wrap; never truncate |
+| Account row title, 15 identifier | `GET /me` → `email` (planned) | as returned; wrap; never truncate |
 | Section 계정 visible | auth state in the app (token present) | omit section when the build has no auth |
-| 로그아웃 | **API gap 2** (logout/revoke, optional) + local token removal | local removal always happens |
-| 회원 탈퇴 request | **API gap 3** (delete-account endpoint) | no body assumed |
+| 로그아웃 | `POST /auth/logout {refreshToken}` → 204 (planned) + local token removal | local removal always happens |
+| 회원 탈퇴 request | `DELETE /me` → 204 (planned) | no body; the account and all its data are deleted immediately |
 | 개인정보처리방침 URL | app constant / remote config (**gap 5**, URL not decided) | must be public https, no login |
 | 앱 버전 | `package_info_plus` `version`, `buildNumber` | "{version} ({buildNumber})" |
 | Model cards | static app strings (not API) | as in the table above |
@@ -101,10 +101,10 @@ Static; no loading/error. External link failure → SnackBar "링크를 열지 �
 | Action | Result |
 |---|---|
 | 로그아웃 row | logout dialog |
-| Dialog 로그아웃 | (optional server logout, gap 2) → delete stored token (`flutter_secure_storage` or the chosen store) → reset repositories/ViewModels → `go('/login')` clearing the stack. Server failure is ignored; local logout always succeeds |
+| Dialog 로그아웃 | `POST /auth/logout` without waiting for the answer → delete stored tokens and the stored email → reset repositories/ViewModels → `go('/login')` clearing the stack. Server failure is ignored; local logout always succeeds |
 | 회원 탈퇴 row | push 15 |
 | 15 checkbox / its label | toggle; enables/disables the button |
-| 15 회원 탈퇴 button | delete request (gap 3). **Success** → clear token + caches → `go('/login')` (stack cleared) → SnackBar on 02 "회원 탈퇴가 완료되었어요. 그동안 이용해 주셔서 감사해요." **401** → `go('/login')` + SnackBar "다시 로그인한 뒤 탈퇴를 진행해 주세요." **Network/5xx** → frame 8 |
+| 15 회원 탈퇴 button | `DELETE /me`. **204** → clear tokens, stored email and caches → `go('/login')` (stack cleared) → SnackBar on 02 "회원 탈퇴가 완료되었어요. 그동안 이용해 주셔서 감사해요." **401** → silent refresh and one retry; if the refresh is also rejected → `go('/login')` with reason `deleteNeedsLogin` (inline notice on 02, see `01-auth-entry.md`; replaces the earlier SnackBar). **Network/5xx** → frame 8 |
 | 개인정보처리방침 | external browser; failure → SnackBar "링크를 열지 못했어요" |
 | 오픈소스 라이선스 | push licenses page |
 | Model "모델 페이지 보기" / license link | external browser |
@@ -113,7 +113,7 @@ Static; no loading/error. External link failure → SnackBar "링크를 열지 �
 No swipe, no long-press.
 
 ## Validation & errors
-- 15 has no text input in this design (re-authentication is an open question; if added, it follows the 10/06 form error conventions).
+- 15 has no text input: no password re-entry (decided 2026-12-29).
 - Never show ProblemDetail `detail` verbatim.
 - A second tap on 회원 탈퇴 while deleting is impossible (button replaced by progress).
 
@@ -129,18 +129,19 @@ No swipe, no long-press.
 - Contrast (calculated, WCAG 2.x): error-filled button text `onError` on `error` **6.46 : 1 light / 7.71 : 1 dark**; error icon `error` on surface 6.16 / 10.9 : 1 (non-text, paired with text); notice onSurfaceVariant on surfaceContainerHighest 7.22 / 7.21 : 1; checkbox border onSurfaceVariant on surface 8.87 / 10.9 : 1 (non-text). Everything else is a standard role pair.
 
 ## API gaps
-All of these depend on the auth design (stage 5). Names are descriptive, not proposals of exact paths/fields.
-1. **Current-user read**: an endpoint that returns at least the login identifier shown in 14 and 15 (e.g. email). Alternatively the login response could carry it and the app caches it.
-2. **Logout**: whether the server needs a logout/token-revoke call (e.g. refresh-token invalidation). If JWT-only with no server state, the app only deletes its token.
-3. **Account deletion endpoint**: deletes the user and **all owned data** (applications → interviews → questions via cascade, user-created categories). Needed: response on success, whether deletion is immediate or scheduled, and the error for an expired session (401).
-4. **Data ownership**: today categories created by users are shared (no owner, project-context). Deletion of "직접 추가한 카테고리" requires the owner column planned for stage 5.
-5. **Privacy policy URL** and a **web account-deletion page URL** (Play requires the latter on the store listing, not in the app). Neither exists yet.
-6. **Re-authentication**: whether deletion requires recent login / password re-entry (affects 15's layout; open question 2).
+Gaps 1–3 are answered by the planned contract (2026-12-29); the endpoints still have to be built.
+1. ~~**Current-user read**~~ **Answered:** `GET /me` → `{id, email}`; 401 without a valid token.
+2. ~~**Logout**~~ **Answered:** `POST /auth/logout {refreshToken}` → 204, also for an unknown token.
+3. ~~**Account deletion endpoint**~~ **Answered:** `DELETE /me` → 204; the user and all owned data are deleted immediately; 401 for an expired session.
+   - Remaining case: if the deletion succeeds but the answer is lost, "다시 시도" gets a 401, the refresh is rejected, and 02 asks the user to log in to an account that no longer exists. Suggestion for the backend: none needed for v1. The app should remember that a `DELETE /me` ended without an answer; if the session is then rejected, it sends `deleteNeedsLogin` with the body "탈퇴가 이미 완료되었을 수 있어요. 다시 로그인되지 않으면 탈퇴된 거예요." instead of the usual one.
+4. **Data ownership**: today categories created by users are shared (no owner, project-context). Deletion of "직접 추가한 카테고리" requires the owner column planned for stage 5. The contract says "all owned data", so the owner column has to ship with it.
+5. **Privacy policy URL** and a **web account-deletion page URL** (Play requires the latter on the store listing, not in the app). Neither exists yet. 03 회원가입 links the same privacy policy URL. The web deletion page must also work for a user who forgot the password, because v1 has no password reset.
+6. ~~**Re-authentication**~~ **Decided 2026-12-29:** none. 15 keeps the checkbox only.
 7. (Optional) per-type data counts for 15 ("지원 내역 32개가 삭제돼요"). Not designed; the plain list is enough.
 
 ## Open questions
-1. Is the app **login-required** (02 before everything) or usable without an account? 14's pre-auth frame assumes the release build always has an account.
-2. Should 15 require **password re-entry** (or recent login) before deletion? Current: checkbox only. If yes, add an outlined password field above the checkbox.
+1. ~~Is the app **login-required**?~~ **Decided 2026-12-29:** yes, the release app requires login (02 before everything).
+2. ~~Should 15 require **password re-entry**?~~ **Decided 2026-12-29:** no, checkbox only.
 3. **Confirm the licenses** of jhgan/ko-sroberta-multitask and klue/roberta-base (Hugging Face shows no license tag; the GitHub repos state CC BY-SA 4.0). Also: should the training datasets (KorNLI/KorSTS, used by the model) be credited too?
-4. Retention after deletion (backups, legal retention): must be stated in the privacy policy; does 15 need a line about it?
-5. Should 14 offer a **문의하기** (contact) row? Not required by policy; omitted for minimalism.
+4. Retention after deletion (backups, legal retention): must be stated in the privacy policy; does 15 need a line about it? The contract deletes the data immediately, so only database backups are left to describe.
+5. Should 14 offer a **문의하기** (contact) row? Not required by policy; omitted for minimalism. If a support address is chosen for forgotten passwords (`01-auth-entry.md` open question 1), add it here too.

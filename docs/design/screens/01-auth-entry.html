@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>01 스플래시 · 02 로그인 · 03 회원가입 · interview-loop</title>
+<style>
+/* ===== Tokens (docs/design/tokens.md v1): same values as every screen file ===== */
+:root{
+  --color-primary:#415F91;--color-on-primary:#FFFFFF;--color-primary-container:#D6E3FF;--color-on-primary-container:#284777;
+  --color-secondary:#565F71;--color-on-secondary:#FFFFFF;--color-secondary-container:#DAE2F9;--color-on-secondary-container:#3E4759;
+  --color-error:#BA1A1A;--color-on-error:#FFFFFF;--color-error-container:#FFDAD6;--color-on-error-container:#93000A;
+  --color-surface:#F9F9FF;--color-on-surface:#191C20;--color-on-surface-variant:#44474E;
+  --color-surface-container-low:#F3F3FA;--color-surface-container:#EDEDF4;--color-surface-container-high:#E7E8EE;--color-surface-container-highest:#E2E2E9;
+  --color-outline:#74777F;--color-outline-variant:#C4C6D0;
+  --color-inverse-surface:#2E3036;--color-inverse-on-surface:#F0F0F7;--color-inverse-primary:#AAC7FF;
+  --font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --type-headline-small-size:24px;--type-headline-small-line:32px;
+  --type-title-large-size:22px;--type-title-large-line:28px;
+  --type-title-medium-size:16px;--type-title-medium-line:24px;
+  --type-body-large-size:16px;--type-body-large-line:24px;
+  --type-body-medium-size:14px;--type-body-medium-line:20px;
+  --type-body-small-size:12px;--type-body-small-line:16px;
+  --type-label-large-size:14px;--type-label-large-line:20px;
+  --type-label-medium-size:12px;--type-label-medium-line:16px;
+  --space-xxs:2px;--space-xs:4px;--space-sm:8px;--space-md:12px;--space-lg:16px;--space-xl:24px;--space-xxl:32px;
+  --shape-extra-small:4px;--shape-small:8px;--shape-medium:12px;--shape-large:16px;--shape-extra-large:28px;--shape-full:9999px;
+}
+.dark{
+  --color-primary:#AAC7FF;--color-on-primary:#0A305F;--color-primary-container:#284777;--color-on-primary-container:#D6E3FF;
+  --color-secondary:#BEC6DC;--color-on-secondary:#283141;--color-secondary-container:#3E4759;--color-on-secondary-container:#DAE2F9;
+  --color-error:#FFB4AB;--color-on-error:#690005;--color-error-container:#93000A;--color-on-error-container:#FFDAD6;
+  --color-surface:#111318;--color-on-surface:#E2E2E9;--color-on-surface-variant:#C4C6D0;
+  --color-surface-container-low:#191C20;--color-surface-container:#1D2024;--color-surface-container-high:#282A2F;--color-surface-container-highest:#33353A;
+  --color-outline:#8E9099;--color-outline-variant:#44474E;
+  --color-inverse-surface:#E2E2E9;--color-inverse-on-surface:#2E3036;--color-inverse-primary:#415F91;
+}
+/* 200 % text: every type token doubled, spacing unchanged */
+.text-200{
+  --type-headline-small-size:48px;--type-headline-small-line:64px;
+  --type-title-large-size:44px;--type-title-large-line:56px;
+  --type-title-medium-size:32px;--type-title-medium-line:48px;
+  --type-body-large-size:32px;--type-body-large-line:48px;
+  --type-body-medium-size:28px;--type-body-medium-line:40px;
+  --type-body-small-size:24px;--type-body-small-line:32px;
+  --type-label-large-size:28px;--type-label-large-line:40px;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#D5D6DB;font-family:var(--font-family);color:#1b1b1f}
+h1.board-title{font:600 20px/28px var(--font-family);margin:0 0 4px}
+p.board-desc{font:400 13px/20px var(--font-family);margin:0 0 16px;max-width:1100px}
+.toggle{font:500 13px var(--font-family);display:inline-flex;gap:6px;align-items:center;margin-bottom:20px}
+#show-targets:checked ~ .board [data-tap]{outline:2px dashed #D0006F;outline-offset:-2px}
+.board{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.state{width:360px;display:flex;flex-direction:column;gap:8px}
+.state-label{font:600 14px/20px var(--font-family)}
+.state-note{font:400 12px/18px var(--font-family);color:#333}
+.frame{width:360px;height:800px;position:relative;overflow:hidden;border-radius:20px;box-shadow:0 0 0 1px #9a9aa2;background:var(--color-surface);color:var(--color-on-surface);display:flex;flex-direction:column;font-family:var(--font-family)}
+.statusbar{height:24px;flex:none;padding:0 var(--space-lg);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;color:var(--color-on-surface-variant)}
+.appbar{min-height:64px;flex:none;display:flex;align-items:center;padding:0 var(--space-xs)}
+.appbar .title{flex:1;min-width:0;font-size:var(--type-title-large-size);line-height:var(--type-title-large-line);font-weight:500;padding:0 var(--space-lg) 0 var(--space-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar > .title:first-child{padding-left:var(--space-lg)}
+.content{flex:1;min-height:0;overflow:hidden;position:relative}
+svg.i{width:24px;height:24px;fill:currentColor;flex:none}
+.icon-btn{width:48px;height:48px;flex:none;border-radius:var(--shape-full);display:inline-flex;align-items:center;justify-content:center;color:var(--color-on-surface-variant)}
+.icon-btn.on-surface{color:var(--color-on-surface)}
+.t-headline-s{font-size:var(--type-headline-small-size);line-height:var(--type-headline-small-line);font-weight:600}
+.t-title-m{font-size:var(--type-title-medium-size);line-height:var(--type-title-medium-line);font-weight:600}
+.t-body-m{font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line)}
+.var{color:var(--color-on-surface-variant)}
+.btn{min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);padding:0 var(--space-xl);border-radius:var(--shape-full);font-size:var(--type-label-large-size);line-height:var(--type-label-large-line);font-weight:500;flex:none}
+.btn svg{width:18px;height:18px;fill:currentColor;flex:none}
+.btn-filled{background:var(--color-primary);color:var(--color-on-primary)}
+.btn-text{color:var(--color-primary);padding:0 var(--space-md)}
+.btn-text.disabled{color:color-mix(in srgb,var(--color-on-surface) 38%,transparent)}
+.btn.block{width:100%}
+.snackbar{position:absolute;left:var(--space-lg);right:var(--space-lg);bottom:var(--space-lg);z-index:4;min-height:48px;display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-md) var(--space-sm) var(--space-md) var(--space-lg);border-radius:var(--shape-extra-small);background:var(--color-inverse-surface);color:var(--color-inverse-on-surface);font-size:var(--type-body-medium-size);line-height:var(--type-body-medium-line)}
+.snackbar .msg{flex:1;min-width:0}
+.snackbar .act{color:var(--color-inverse-primary);font-weight:500;padding:0 var(--space-md);height:40px;display:inline-flex;align-items:center;flex:none}
+.tf{position:relative;display:flex;align-items:center;border:1px solid var(--color-outline);border-radius:var(--shape-extra-small);min-height:56px;padding:var(--space-xs) var(--space-xs) var(--space-xs) var(--space-lg);font-size:var(--type-body-large-size);line-height:var(--type-body-large-line)}
+.tf .val{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tf .lbl{position:absolute;top:calc(var(--type-body-small-line) / -2 - 1px);left:var(--space-md);padding:0 var(--space-xs);background:var(--color-surface);font-size:var(--type-body-small-size);line-height:var(--type-body-small-line);color:var(--color-on-surface-variant)}
+.tf .rest{color:var(--color-on-surface-variant)}
+.tf.focus{border:2px solid var(--color-primary);padding:3px 3px 3px 15px}
+.tf.focus .lbl{color:var(--color-primary)}
+.tf.err{border:2px solid var(--color-error);padding:3px 3px 3px 15px}
+.tf.err .lbl{color:var(--color-error)}
+.caret{display:inline-block;width:2px;height:20px;background:var(--color-primary);vertical-align:middle;margin-left:1px}
+.helper{padding:var(--space-xs) var(--space-lg) 0;font-size:var(--type-body-small-size);line-height:var(--type-body-small-line);color:var(--color-on-surface-variant)}
+.helper.err{color:var(--color-error)}
+
+/* ===== Screen-specific (01 / 02 / 03) ===== */
+.page{padding:0 var(--space-lg) var(--space-xl)}
+.wordmark{color:var(--color-primary);padding-top:var(--space-xxl)}
+.fields{display:flex;flex-direction:column;gap:var(--space-xl);padding-top:var(--space-xl)}
+.notice{display:flex;gap:var(--space-md);align-items:flex-start;padding:var(--space-md) var(--space-lg);border-radius:var(--shape-small);background:var(--color-surface-container-highest);margin-top:var(--space-lg)}
+.notice svg{width:20px;height:20px;fill:var(--color-on-surface-variant);flex:none}
+.notice.err svg{fill:var(--color-error)}
+.notice .n-body{color:var(--color-on-surface-variant);margin-top:var(--space-xxs)}
+.note-line{display:flex;gap:var(--space-sm);align-items:flex-start;padding-top:var(--space-sm);font-size:var(--type-body-small-size);line-height:var(--type-body-small-line);color:var(--color-on-surface-variant)}
+.note-line svg{width:16px;height:16px;fill:currentColor;flex:none}
+.tap48{min-height:48px;display:flex;align-items:center}
+.switch-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 var(--space-xs);padding-top:var(--space-sm)}
+.spinner{width:18px;height:18px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;flex:none}
+.keyboard{height:280px;flex:none;background:var(--color-surface-container-highest);color:var(--color-on-surface-variant);display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;padding:var(--space-lg);font-size:12px;line-height:16px}
+.keyboard .ime{align-self:flex-end;background:var(--color-primary);color:var(--color-on-primary);border-radius:var(--shape-full);padding:var(--space-md) var(--space-lg);font-weight:500}
+.splash{flex:1;display:flex;align-items:center;justify-content:center;padding-bottom:24px}
+.icon-ph{width:192px;height:192px;border-radius:50%;border:1px dashed var(--color-outline);display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:16px;color:var(--color-on-surface-variant)}
+.center{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:var(--space-xxl);gap:var(--space-sm)}
+.ill{width:80px;height:80px;border-radius:50%;background:var(--color-error-container);color:var(--color-on-error-container);display:flex;align-items:center;justify-content:center;margin-bottom:var(--space-sm)}
+.ill svg{width:48px;height:48px;fill:currentColor}
+.navbar{height:80px;flex:none;background:var(--color-surface-container);display:flex;padding-top:12px}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:var(--type-label-medium-size);line-height:var(--type-label-medium-line);font-weight:500;color:var(--color-on-surface-variant)}
+.nav-ind{width:64px;height:32px;border-radius:var(--shape-full);display:flex;align-items:center;justify-content:center}
+.nav-item.on{color:var(--color-on-surface);font-weight:600}
+.nav-item.on .nav-ind{background:var(--color-secondary-container);color:var(--color-on-secondary-container)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M12 6c3.79 0 7.17 2.13 8.82 5.5C19.17 14.87 15.79 17 12 17s-7.17-2.13-8.82-5.5C4.83 8.13 8.21 6 12 6m0-2C7 4 2.73 7.11 1 11.5 2.73 15.89 7 19 12 19s9.27-3.11 11-7.5C21.27 7.11 17 4 12 4zm0 5a2.5 2.5 0 0 1 0 5 2.5 2.5 0 0 1 0-5m0-2c-2.48 0-4.5 2.02-4.5 4.5S9.52 16 12 16s4.5-2.02 4.5-4.5S14.48 7 12 7z"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M12 6c3.79 0 7.17 2.13 8.82 5.5C19.17 14.87 15.79 17 12 17s-7.17-2.13-8.82-5.5C4.83 8.13 8.21 6 12 6m0-2C7 4 2.73 7.11 1 11.5 2.73 15.89 7 19 12 19s9.27-3.11 11-7.5C21.27 7.11 17 4 12 4zm0 5a2.5 2.5 0 0 1 0 5 2.5 2.5 0 0 1 0-5m0-2c-2.48 0-4.5 2.02-4.5 4.5S9.52 16 12 16s4.5-2.02 4.5-4.5S14.48 7 12 7z"/><path d="M3.4 1.6L2 3l18.6 18.6L22 20.2z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
+  <symbol id="i-error" viewBox="0 0 24 24"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+  <symbol id="i-work" viewBox="0 0 24 24"><path d="M14 6V4h-4v2h4zM4 8v11h16V8H4zm16-2c1.11 0 2 .89 2 2v11c0 1.11-.89 2-2 2H4c-1.11 0-2-.89-2-2l.01-11c0-1.11.88-2 1.99-2h4V4c0-1.11.89-2 2-2h4c1.11 0 2 .89 2 2v2h4z"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M12.36 6l.4 2H18v6h-3.36l-.4-2H7V6h5.36M14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6L14 4z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
+</svg>
+
+<h1 class="board-title">01 스플래시 · 02 로그인 · 03 회원가입 · batch 6 (2026-12-29)</h1>
+<p class="board-desc">The auth entry flow. The release app requires sign-in, so 02 comes before everything else. 01 is the system splash plus a <b>local</b> session check (no network). The auth API is planned, not built. Email verification, password reset and social login are not in v1: no control for them is drawn, and the copy says plainly that a forgotten password can't be recovered yet. Details: <code>handoff/01-auth-entry.md</code>, decisions 76 to 85.</p>
+<input type="checkbox" id="show-targets"><label class="toggle" for="show-targets">터치 영역 표시 (48dp 대상 요소에 점선)</label>
+
+<div class="board">
+
+<!-- ========== 1. SPLASH LIGHT ========== -->
+<div class="state">
+  <div class="state-label">1. 01 스플래시 (라이트)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="splash"><div class="icon-ph">앱 아이콘 자리<br>(디자인 미정)</div></div>
+  </div>
+  <div class="state-note">The Android system splash: window background = <code>surface</code>, launcher icon in the center. The dashed circle is a <b>placeholder</b>, not artwork. It stays up while the app reads the stored session from the device, which is normally too short to notice. No spinner, no text, no minimum display time. No stored session → 02. Stored session → 04 at once; the token refresh happens behind 04's own loading skeleton.</div>
+</div>
+
+<!-- ========== 2. SPLASH DARK ========== -->
+<div class="state">
+  <div class="state-label">2. 01 스플래시 (다크)</div>
+  <div class="frame dark">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="splash"><div class="icon-ph">앱 아이콘 자리<br>(디자인 미정)</div></div>
+  </div>
+  <div class="state-note">Dark <code>surface</code> (#111318). Same color as the first Flutter frame, so there is no flash between the two.</div>
+</div>
+
+<!-- ========== 3. OFFLINE LAUNCH WITH SESSION ========== -->
+<div class="state">
+  <div class="state-label">3. 저장된 세션 있음 + 오프라인 → 04</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>연결 없음 100%</span></div>
+    <div class="appbar"><div class="title">지원 내역</div></div>
+    <div class="content"><div class="center">
+      <div class="ill"><svg><use href="#i-error"/></svg></div>
+      <div class="t-title-m">지원 내역을 불러오지 못했어요</div>
+      <div class="t-body-m var">인터넷 연결을 확인한 뒤 다시 시도해 주세요.</div>
+      <div class="tap48" data-tap style="margin-top:var(--space-sm)"><span class="btn btn-filled" style="padding-left:var(--space-lg)"><svg><use href="#i-refresh"/></svg>다시 시도</span></div>
+    </div></div>
+    <nav class="navbar">
+      <div class="nav-item on" data-tap><div class="nav-ind"><svg class="i"><use href="#i-work"/></svg></div>지원 내역</div>
+      <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-repeat"/></svg></div>반복 질문</div>
+      <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-flag"/></svg></div>약점 노트</div>
+      <div class="nav-item" data-tap><div class="nav-ind"><svg class="i"><use href="#i-settings"/></svg></div>설정</div>
+    </nav>
+  </div>
+  <div class="state-note"><b>The user stays signed in.</b> This is 04's existing first-page error state (04 frame 7), not a new screen. A refresh that fails because of the network, a timeout or a 5xx keeps the stored tokens. Only a 401 from <code>/auth/refresh</code> ends the session (frame 5). 다시 시도 runs the refresh and the list request again.</div>
+</div>
+
+<!-- ========== 4. LOGIN DEFAULT ========== -->
+<div class="state">
+  <div class="state-label">4. 02 로그인 (기본)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="content"><div class="page">
+      <div class="wordmark t-title-m">interview-loop</div>
+      <div class="t-headline-s" role="heading" style="padding-top:var(--space-xl)">로그인</div>
+      <div class="t-body-m var" style="padding-top:var(--space-xs)">실제 면접에서 받은 질문을 기록하고, 여러 회사에서 반복된 질문을 다시 준비해요.</div>
+      <div class="fields">
+        <div class="tf" data-tap><span class="val rest">이메일</span></div>
+        <div class="tf" data-tap><span class="val rest">비밀번호</span><span class="icon-btn" data-tap aria-label="비밀번호 표시"><svg class="i"><use href="#i-eye"/></svg></span></div>
+      </div>
+      <div class="tap48" data-tap style="margin-top:var(--space-xl)"><span class="btn btn-filled block">로그인</span></div>
+      <div class="switch-row"><span class="t-body-m var">처음이신가요?</span><span class="tap48" data-tap><span class="btn btn-text">회원가입</span></span></div>
+    </div></div>
+  </div>
+  <div class="state-note">No app bar and no back arrow: this is the root. One line says what the app is for, because this is the first thing a new user sees. No autofocus, so the 회원가입 link and any autofill suggestion are visible first. There is no "비밀번호 찾기" link, because nothing would be behind it.</div>
+</div>
+
+<!-- ========== 5. SESSION EXPIRED ========== -->
+<div class="state">
+  <div class="state-label">5. 02 로그인 (세션 만료로 돌아옴)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="content"><div class="page">
+      <div class="wordmark t-title-m">interview-loop</div>
+      <div class="t-headline-s" role="heading" style="padding-top:var(--space-xl)">로그인</div>
+      <div class="t-body-m var" style="padding-top:var(--space-xs)">실제 면접에서 받은 질문을 기록하고, 여러 회사에서 반복된 질문을 다시 준비해요.</div>
+      <div class="notice" role="status"><svg><use href="#i-info"/></svg><div class="t-body-m"><div>로그인이 만료되었어요</div><div class="n-body">다시 로그인하면 기록을 이어서 볼 수 있어요.</div></div></div>
+      <div class="fields">
+        <div class="tf" data-tap><span class="lbl">이메일</span><span class="val">haneul.dev@example.com</span></div>
+        <div class="tf" data-tap><span class="val rest">비밀번호</span><span class="icon-btn" data-tap aria-label="비밀번호 표시"><svg class="i"><use href="#i-eye"/></svg></span></div>
+      </div>
+      <div class="tap48" data-tap style="margin-top:var(--space-xl)"><span class="btn btn-filled block">로그인</span></div>
+      <div class="switch-row"><span class="t-body-m var">처음이신가요?</span><span class="tap48" data-tap><span class="btn btn-text">회원가입</span></span></div>
+    </div></div>
+  </div>
+  <div class="state-note">Shown after <code>/auth/refresh</code> returns 401. An inline notice, not a SnackBar: it explains why the screen changed and must still be there when the user looks. Neutral style, because nothing went wrong and no data is lost. The email is prefilled when the app has it stored. After signing in the user lands on 04.</div>
+</div>
+
+<!-- ========== 6. LOGIN FIELD ERRORS ========== -->
+<div class="state">
+  <div class="state-label">6. 02 로그인 (입력 오류)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="content"><div class="page">
+      <div class="wordmark t-title-m">interview-loop</div>
+      <div class="t-headline-s" role="heading" style="padding-top:var(--space-xl)">로그인</div>
+      <div class="t-body-m var" style="padding-top:var(--space-xs)">실제 면접에서 받은 질문을 기록하고, 여러 회사에서 반복된 질문을 다시 준비해요.</div>
+      <div class="fields">
+        <div><div class="tf err" data-tap><span class="lbl">이메일</span><span class="val">haneul.dev@example</span></div><div class="helper err" role="alert">올바른 이메일 주소를 입력하세요.</div></div>
+        <div><div class="tf err" data-tap><span class="val" style="color:var(--color-error)">비밀번호</span><span class="icon-btn" data-tap aria-label="비밀번호 표시"><svg class="i"><use href="#i-eye"/></svg></span></div><div class="helper err" role="alert">비밀번호를 입력하세요.</div></div>
+      </div>
+      <div class="tap48" data-tap style="margin-top:var(--space-xl)"><span class="btn btn-filled block">로그인</span></div>
+      <div class="switch-row"><span class="t-body-m var">처음이신가요?</span><span class="tap48" data-tap><span class="btn btn-text">회원가입</span></span></div>
+    </div></div>
+  </div>
+  <div class="state-note">Checked when 로그인 is tapped, not while typing. Each error clears as soon as its field is valid. Focus goes to the first invalid field (the keyboard then opens; not drawn here). Login does <b>not</b> check the 8 to 64 length: a wrong password should get the normal "맞지 않아요" answer. The button is never disabled for empty fields.</div>
+</div>
+
+<!-- ========== 7. LOGIN 401 ========== -->
+<div class="state">
+  <div class="state-label">7. 02 로그인 (401)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="content"><div class="page">
+      <div class="wordmark t-title-m">interview-loop</div>
+      <div class="t-headline-s" role="heading" style="padding-top:var(--space-xl)">로그인</div>
+      <div class="t-body-m var" style="padding-top:var(--space-xs)">실제 면접에서 받은 질문을 기록하고, 여러 회사에서 반복된 질문을 다시 준비해요.</div>
+      <div class="notice err" role="alert"><svg><use href="#i-error"/></svg><div class="t-body-m"><div>이메일 또는 비밀번호가 맞지 않아요</div><div class="n-body">비밀번호 재설정은 아직 지원하지 않아요. 눈 모양 버튼을 누르면 입력한 비밀번호를 확인할 수 있어요.</div></div></div>
+      <div class="fields">
+        <div class="tf" data-tap><span class="lbl">이메일</span><span class="val">haneul.dev@example.com</span></div>
+        <div class="tf" data-tap><span class="lbl">비밀번호</span><span class="val">••••••••••</span><span class="icon-btn" data-tap aria-label="비밀번호 표시"><svg class="i"><use href="#i-eye"/></svg></span></div>
+      </div>
+      <div class="tap48" data-tap style="margin-top:var(--space-xl)"><span class="btn btn-filled block">로그인</span></div>
+      <div class="switch-row"><span class="t-body-m var">처음이신가요?</span><span class="tap48" data-tap><span class="btn btn-text">회원가입</span></span></div>
+    </div></div>
+  </div>
+  <div class="state-note">Same slot as the expired notice; only one notice at a time. Neither field gets a red border, because the server doesn't say which one is wrong. Both values are kept. The keyboard closes so the notice is visible. The second line is where the screen is honest about a forgotten password: it says there is no reset yet and points to the one thing that can help.</div>
+</div>
+
+<!-- ========== 8. LOGIN KEYBOARD OPEN + PASSWORD VISIBLE ========== -->
+<div class="state">
+  <div class="state-label">8. 02 로그인 (키보드 열림 · 비밀번호 표시)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="content"><div class="page">
+      <div class="wordmark t-title-m">interview-loop</div>
+      <div class="t-headline-s" role="heading" style="padding-top:var(--space-xl)">로그인</div>
+      <div class="t-body-m var" style="padding-top:var(--space-xs)">실제 면접에서 받은 질문을 기록하고, 여러 회사에서 반복된 질문을 다시 준비해요.</div>
+      <div class="fields">
+        <div class="tf" data-tap><span class="lbl">이메일</span><span class="val">haneul.dev@example.com</span></div>
+        <div class="tf focus" data-tap><span class="lbl">비밀번호</span><span class="val">morning-coffee-42<span class="caret"></span></span><span class="icon-btn" data-tap aria-label="비밀번호 숨기기"><svg class="i"><use href="#i-eye-off"/></svg></span></div>
+      </div>
+      <div class="tap48" data-tap style="margin-top:var(--space-xl)"><span class="btn btn-filled block">로그인</span></div>
+      <div class="switch-row"><span class="t-body-m var">처음이신가요?</span><span class="tap48" data-tap><span class="btn btn-text">회원가입</span></span></div>
+    </div></div>
+    <div class="keyboard" aria-hidden="true"><span>시스템 키보드 (높이는 기기마다 다름)</span><span class="ime">완료 → 로그인</span></div>
+  </div>
+  <div class="state-note">Email: IME action 다음 → password. Password: IME action 완료 → submits. The body scrolls above the keyboard; at normal text size both fields and the button fit. The toggle keeps focus and cursor position. Its icon shows what a tap will do: open eye = show, crossed eye = hide.</div>
+</div>
+
+<!-- ========== 9. LOGIN SUBMITTING ========== -->
+<div class="state">
+  <div class="state-label">9. 02 로그인 (요청 중)</div>
+  <div class="frame" aria-busy="true">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="content"><div class="page">
+      <div class="wordmark t-title-m">interview-loop</div>
+      <div class="t-headline-s" role="heading" style="padding-top:var(--space-xl)">로그인</div>
+      <div class="t-body-m var" style="padding-top:var(--space-xs)">실제 면접에서 받은 질문을 기록하고, 여러 회사에서 반복된 질문을 다시 준비해요.</div>
+      <div class="fields">
+        <div class="tf"><span class="lbl">이메일</span><span class="val">haneul.dev@example.com</span></div>
+        <div class="tf"><span class="lbl">비밀번호</span><span class="val">••••••••••••••••</span><span class="icon-btn" aria-label="비밀번호 표시"><svg class="i"><use href="#i-eye"/></svg></span></div>
+      </div>
+      <div class="tap48" style="margin-top:var(--space-xl)"><span class="btn btn-filled block"><span class="spinner"></span>로그인 중…</span></div>
+      <div class="switch-row"><span class="t-body-m var">처음이신가요?</span><span class="tap48"><span class="btn btn-text disabled" aria-disabled="true">회원가입</span></span></div>
+    </div></div>
+  </div>
+  <div class="state-note">Keyboard closed, fields read-only (not greyed out), 회원가입 disabled, a second tap ignored. Success → 04, stack replaced, no SnackBar. The previous notice is removed when the request starts.</div>
+</div>
+
+<!-- ========== 10. LOGIN OFFLINE ========== -->
+<div class="state">
+  <div class="state-label">10. 02 로그인 (오프라인 · 서버 오류)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>연결 없음 100%</span></div>
+    <div class="content"><div class="page">
+      <div class="wordmark t-title-m">interview-loop</div>
+      <div class="t-headline-s" role="heading" style="padding-top:var(--space-xl)">로그인</div>
+      <div class="t-body-m var" style="padding-top:var(--space-xs)">실제 면접에서 받은 질문을 기록하고, 여러 회사에서 반복된 질문을 다시 준비해요.</div>
+      <div class="fields">
+        <div class="tf" data-tap><span class="lbl">이메일</span><span class="val">haneul.dev@example.com</span></div>
+        <div class="tf" data-tap><span class="lbl">비밀번호</span><span class="val">••••••••••••••••</span><span class="icon-btn" data-tap aria-label="비밀번호 표시"><svg class="i"><use href="#i-eye"/></svg></span></div>
+      </div>
+      <div class="tap48" data-tap style="margin-top:var(--space-xl)"><span class="btn btn-filled block">로그인</span></div>
+      <div class="switch-row"><span class="t-body-m var">처음이신가요?</span><span class="tap48" data-tap><span class="btn btn-text">회원가입</span></span></div>
+    </div></div>
+    <div class="snackbar" role="alert"><span class="msg">로그인하지 못했어요. 인터넷 연결을 확인해 주세요.</span><span class="act" data-tap>다시 시도</span></div>
+  </div>
+  <div class="state-note">SnackBar, as in 06 / 08 / 10. The text says what kind of failure it was, so the user doesn't suspect the password. No connection or timeout: as shown. 5xx and anything unexpected: "로그인하지 못했어요. 잠시 후 다시 시도해 주세요." Values are kept. 다시 시도 submits again.</div>
+</div>
+
+<!-- ========== 11. LOGIN DARK (401) ========== -->
+<div class="state">
+  <div class="state-label">11. 02 로그인 (다크 · 401)</div>
+  <div class="frame dark">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="content"><div class="page">
+      <div class="wordmark t-title-m">interview-loop</div>
+      <div class="t-headline-s" role="heading" style="padding-top:var(--space-xl)">로그인</div>
+      <div class="t-body-m var" style="padding-top:var(--space-xs)">실제 면접에서 받은 질문을 기록하고, 여러 회사에서 반복된 질문을 다시 준비해요.</div>
+      <div class="notice err" role="alert"><svg><use href="#i-error"/></svg><div class="t-body-m"><div>이메일 또는 비밀번호가 맞지 않아요</div><div class="n-body">비밀번호 재설정은 아직 지원하지 않아요. 눈 모양 버튼을 누르면 입력한 비밀번호를 확인할 수 있어요.</div></div></div>
+      <div class="fields">
+        <div class="tf" data-tap><span class="lbl">이메일</span><span class="val">haneul.dev@example.com</span></div>
+        <div class="tf" data-tap><span class="lbl">비밀번호</span><span class="val">••••••••••</span><span class="icon-btn" data-tap aria-label="비밀번호 표시"><svg class="i"><use href="#i-eye"/></svg></span></div>
+      </div>
+      <div class="tap48" data-tap style="margin-top:var(--space-xl)"><span class="btn btn-filled block">로그인</span></div>
+      <div class="switch-row"><span class="t-body-m var">처음이신가요?</span><span class="tap48" data-tap><span class="btn btn-text">회원가입</span></span></div>
+    </div></div>
+  </div>
+  <div class="state-note">Only existing role pairs. Notice text on surfaceContainerHighest 9.52 / 7.21 : 1, error icon 7.22 : 1. Autofilled fields get the platform's autofill highlight; check it is readable in dark mode on a device.</div>
+</div>
+
+<!-- ========== 12. LOGIN 200 % TEXT ========== -->
+<div class="state">
+  <div class="state-label">12. 02 로그인 (글자 크기 200 %)</div>
+  <div class="frame text-200">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="content"><div class="page">
+      <div class="wordmark t-title-m">interview-loop</div>
+      <div class="t-headline-s" role="heading" style="padding-top:var(--space-xl)">로그인</div>
+      <div class="t-body-m var" style="padding-top:var(--space-xs)">실제 면접에서 받은 질문을 기록하고, 여러 회사에서 반복된 질문을 다시 준비해요.</div>
+      <div class="fields">
+        <div class="tf" data-tap><span class="val rest">이메일</span></div>
+        <div class="tf" data-tap><span class="val rest">비밀번호</span><span class="icon-btn" data-tap aria-label="비밀번호 표시"><svg class="i"><use href="#i-eye"/></svg></span></div>
+      </div>
+      <div class="tap48" data-tap style="margin-top:var(--space-xl)"><span class="btn btn-filled block">로그인</span></div>
+      <div class="switch-row"><span class="t-body-m var">처음이신가요?</span><span class="tap48" data-tap><span class="btn btn-text">회원가입</span></span></div>
+    </div></div>
+  </div>
+  <div class="state-note">The whole page scrolls; nothing is pinned. Fields and the button grow with the text, and the 회원가입 row wraps. Icons and spacing don't scale. A long email scrolls inside its field.</div>
+</div>
+
+<!-- ========== 13. SIGN-UP DEFAULT ========== -->
+<div class="state">
+  <div class="state-label">13. 03 회원가입 (기본)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title">회원가입</div></div>
+    <div class="content"><div class="page">
+      <div class="fields" style="padding-top:var(--space-lg)">
+        <div><div class="tf" data-tap><span class="val rest">이메일</span></div><div class="helper">로그인할 때 쓰는 주소예요. 오타가 없는지 확인해 주세요.</div></div>
+        <div><div class="tf" data-tap><span class="val rest">비밀번호</span><span class="icon-btn" data-tap aria-label="비밀번호 표시"><svg class="i"><use href="#i-eye"/></svg></span></div><div class="helper">8자 이상 64자 이하</div></div>
+        <div>
+          <div class="tf" data-tap><span class="val rest">비밀번호 확인</span></div>
+          <div class="note-line"><svg><use href="#i-info"/></svg><span>비밀번호 재설정은 아직 지원하지 않아요. 잊으면 이 계정에 다시 로그인할 수 없으니 꼭 기억해 두세요.</span></div>
+        </div>
+      </div>
+      <div class="t-body-m var" style="padding-top:var(--space-xl)">가입하기 전에 개인정보를 어떻게 다루는지 확인해 주세요.</div>
+      <div class="tap48" data-tap role="link"><span class="btn btn-text" style="margin-left:-12px"><svg><use href="#i-open"/></svg>개인정보처리방침 보기</span></div>
+      <div class="tap48" data-tap style="margin-top:var(--space-sm)"><span class="btn btn-filled block">가입하기</span></div>
+      <div class="switch-row"><span class="t-body-m var">이미 계정이 있나요?</span><span class="tap48" data-tap><span class="btn btn-text">로그인</span></span></div>
+    </div></div>
+  </div>
+  <div class="state-note">Pushed over 02. The confirm field exists only because a mistyped password can't be recovered in v1; it is checked on the device and not sent. The lockout warning sits next to the password, where the user can still act on it. The privacy link comes before the button and opens the browser (URL not decided). No consent checkbox: open question 3.</div>
+</div>
+
+<!-- ========== 14. SIGN-UP FIELD ERRORS ========== -->
+<div class="state">
+  <div class="state-label">14. 03 회원가입 (입력 오류)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title">회원가입</div></div>
+    <div class="content"><div class="page">
+      <div class="fields" style="padding-top:var(--space-lg)">
+        <div><div class="tf err" data-tap><span class="lbl">이메일</span><span class="val">haneul.dev@</span></div><div class="helper err" role="alert">올바른 이메일 주소를 입력하세요.</div></div>
+        <div><div class="tf err" data-tap><span class="lbl">비밀번호</span><span class="val">••••••</span><span class="icon-btn" data-tap aria-label="비밀번호 표시"><svg class="i"><use href="#i-eye"/></svg></span></div><div class="helper err" role="alert">비밀번호는 8자 이상 64자 이하로 입력하세요.</div></div>
+        <div>
+          <div class="tf err" data-tap><span class="lbl">비밀번호 확인</span><span class="val">•••••</span></div><div class="helper err" role="alert">비밀번호가 서로 달라요.</div>
+          <div class="note-line"><svg><use href="#i-info"/></svg><span>비밀번호 재설정은 아직 지원하지 않아요. 잊으면 이 계정에 다시 로그인할 수 없으니 꼭 기억해 두세요.</span></div>
+        </div>
+      </div>
+      <div class="t-body-m var" style="padding-top:var(--space-xl)">가입하기 전에 개인정보를 어떻게 다루는지 확인해 주세요.</div>
+      <div class="tap48" data-tap role="link"><span class="btn btn-text" style="margin-left:-12px"><svg><use href="#i-open"/></svg>개인정보처리방침 보기</span></div>
+      <div class="tap48" data-tap style="margin-top:var(--space-sm)"><span class="btn btn-filled block">가입하기</span></div>
+      <div class="switch-row"><span class="t-body-m var">이미 계정이 있나요?</span><span class="tap48" data-tap><span class="btn btn-text">로그인</span></span></div>
+    </div></div>
+  </div>
+  <div class="state-note">All errors are marked at once on 가입하기, and focus goes to the first one. A server 400 fills the same slots from <code>errors.email</code> and <code>errors.password</code>. The error text replaces the helper text.</div>
+</div>
+
+<!-- ========== 15. SIGN-UP 409 ========== -->
+<div class="state">
+  <div class="state-label">15. 03 회원가입 (409 이미 가입된 이메일)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title">회원가입</div></div>
+    <div class="content"><div class="page">
+      <div class="fields" style="padding-top:var(--space-lg)">
+        <div><div class="tf err" data-tap><span class="lbl">이메일</span><span class="val">haneul.dev@example.com</span></div><div class="helper err" role="alert">이미 가입된 이메일이에요.</div><div class="tap48" data-tap><span class="btn btn-text" style="margin-left:4px">이 이메일로 로그인</span></div></div>
+        <div><div class="tf" data-tap><span class="lbl">비밀번호</span><span class="val">••••••••••••••••</span><span class="icon-btn" data-tap aria-label="비밀번호 표시"><svg class="i"><use href="#i-eye"/></svg></span></div><div class="helper">8자 이상 64자 이하</div></div>
+        <div>
+          <div class="tf" data-tap><span class="lbl">비밀번호 확인</span><span class="val">••••••••••••••••</span></div>
+          <div class="note-line"><svg><use href="#i-info"/></svg><span>비밀번호 재설정은 아직 지원하지 않아요. 잊으면 이 계정에 다시 로그인할 수 없으니 꼭 기억해 두세요.</span></div>
+        </div>
+      </div>
+      <div class="t-body-m var" style="padding-top:var(--space-xl)">가입하기 전에 개인정보를 어떻게 다루는지 확인해 주세요.</div>
+      <div class="tap48" data-tap role="link"><span class="btn btn-text" style="margin-left:-12px"><svg><use href="#i-open"/></svg>개인정보처리방침 보기</span></div>
+      <div class="tap48" data-tap style="margin-top:var(--space-sm)"><span class="btn btn-filled block">가입하기</span></div>
+      <div class="switch-row"><span class="t-body-m var">이미 계정이 있나요?</span><span class="tap48" data-tap><span class="btn btn-text">로그인</span></span></div>
+    </div></div>
+  </div>
+  <div class="state-note">The error belongs to the email field, with a direct way out: "이 이메일로 로그인" goes back to 02 with this email filled in. This also covers a sign-up that reached the server but whose answer was lost, where retrying gives 409. The error and the button disappear when the email is edited.</div>
+</div>
+
+<!-- ========== 16. SIGN-UP KEYBOARD OPEN ========== -->
+<div class="state">
+  <div class="state-label">16. 03 회원가입 (키보드 열림 · 비밀번호 표시)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title">회원가입</div></div>
+    <div class="content"><div class="page">
+      <div class="fields" style="padding-top:var(--space-lg)">
+        <div><div class="tf" data-tap><span class="lbl">이메일</span><span class="val">haneul.dev@example.com</span></div><div class="helper">로그인할 때 쓰는 주소예요. 오타가 없는지 확인해 주세요.</div></div>
+        <div><div class="tf" data-tap><span class="lbl">비밀번호</span><span class="val">morning-coffee-42</span><span class="icon-btn" data-tap aria-label="비밀번호 숨기기"><svg class="i"><use href="#i-eye-off"/></svg></span></div><div class="helper">8자 이상 64자 이하</div></div>
+        <div>
+          <div class="tf focus" data-tap><span class="lbl">비밀번호 확인</span><span class="val">morning-cof<span class="caret"></span></span></div>
+          <div class="note-line"><svg><use href="#i-info"/></svg><span>비밀번호 재설정은 아직 지원하지 않아요. 잊으면 이 계정에 다시 로그인할 수 없으니 꼭 기억해 두세요.</span></div>
+        </div>
+      </div>
+    </div></div>
+    <div class="keyboard" aria-hidden="true"><span>시스템 키보드 (높이는 기기마다 다름)</span><span class="ime">완료 → 가입하기</span></div>
+  </div>
+  <div class="state-note">IME actions: 다음 → 다음 → 완료 (submits). One toggle shows or hides both password fields. While typing the last field, the privacy link and the button are below the keyboard; the user scrolls or uses 완료. The link was visible when the screen opened because nothing autofocuses.</div>
+</div>
+
+<!-- ========== 17. SIGN-UP SUBMITTING ========== -->
+<div class="state">
+  <div class="state-label">17. 03 회원가입 (요청 중)</div>
+  <div class="frame" aria-busy="true">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" style="opacity:.38" aria-disabled="true"><svg class="i"><use href="#i-back"/></svg></span><div class="title">회원가입</div></div>
+    <div class="content"><div class="page">
+      <div class="fields" style="padding-top:var(--space-lg)">
+        <div><div class="tf"><span class="lbl">이메일</span><span class="val">haneul.dev@example.com</span></div><div class="helper">로그인할 때 쓰는 주소예요. 오타가 없는지 확인해 주세요.</div></div>
+        <div><div class="tf"><span class="lbl">비밀번호</span><span class="val">••••••••••••••••</span><span class="icon-btn"><svg class="i"><use href="#i-eye"/></svg></span></div><div class="helper">8자 이상 64자 이하</div></div>
+        <div>
+          <div class="tf"><span class="lbl">비밀번호 확인</span><span class="val">••••••••••••••••</span></div>
+          <div class="note-line"><svg><use href="#i-info"/></svg><span>비밀번호 재설정은 아직 지원하지 않아요. 잊으면 이 계정에 다시 로그인할 수 없으니 꼭 기억해 두세요.</span></div>
+        </div>
+      </div>
+      <div class="t-body-m var" style="padding-top:var(--space-xl)">가입하기 전에 개인정보를 어떻게 다루는지 확인해 주세요.</div>
+      <div class="tap48"><span class="btn btn-text" style="margin-left:-12px"><svg><use href="#i-open"/></svg>개인정보처리방침 보기</span></div>
+      <div class="tap48" style="margin-top:var(--space-sm)"><span class="btn btn-filled block"><span class="spinner"></span>가입하는 중…</span></div>
+      <div class="switch-row"><span class="t-body-m var">이미 계정이 있나요?</span><span class="tap48"><span class="btn btn-text disabled" aria-disabled="true">로그인</span></span></div>
+    </div></div>
+  </div>
+  <div class="state-note">Back is blocked during the request, because the account may already be created. Success: tokens stored → 04, stack replaced → SnackBar "회원가입이 완료되었어요". 04 then shows its own "아직 지원 내역이 없어요" empty state, which tells a new user what to do next.</div>
+</div>
+
+<!-- ========== 18. SIGN-UP SERVER ERROR ========== -->
+<div class="state">
+  <div class="state-label">18. 03 회원가입 (서버 오류 · 오프라인)</div>
+  <div class="frame">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title">회원가입</div></div>
+    <div class="content"><div class="page">
+      <div class="fields" style="padding-top:var(--space-lg)">
+        <div><div class="tf" data-tap><span class="lbl">이메일</span><span class="val">haneul.dev@example.com</span></div><div class="helper">로그인할 때 쓰는 주소예요. 오타가 없는지 확인해 주세요.</div></div>
+        <div><div class="tf" data-tap><span class="lbl">비밀번호</span><span class="val">••••••••••••••••</span><span class="icon-btn" data-tap aria-label="비밀번호 표시"><svg class="i"><use href="#i-eye"/></svg></span></div><div class="helper">8자 이상 64자 이하</div></div>
+        <div>
+          <div class="tf" data-tap><span class="lbl">비밀번호 확인</span><span class="val">••••••••••••••••</span></div>
+          <div class="note-line"><svg><use href="#i-info"/></svg><span>비밀번호 재설정은 아직 지원하지 않아요. 잊으면 이 계정에 다시 로그인할 수 없으니 꼭 기억해 두세요.</span></div>
+        </div>
+      </div>
+      <div class="t-body-m var" style="padding-top:var(--space-xl)">가입하기 전에 개인정보를 어떻게 다루는지 확인해 주세요.</div>
+      <div class="tap48" data-tap role="link"><span class="btn btn-text" style="margin-left:-12px"><svg><use href="#i-open"/></svg>개인정보처리방침 보기</span></div>
+      <div class="tap48" data-tap style="margin-top:var(--space-sm)"><span class="btn btn-filled block">가입하기</span></div>
+      <div class="switch-row"><span class="t-body-m var">이미 계정이 있나요?</span><span class="tap48" data-tap><span class="btn btn-text">로그인</span></span></div>
+    </div></div>
+    <div class="snackbar" role="alert"><span class="msg">가입하지 못했어요. 잠시 후 다시 시도해 주세요.</span><span class="act" data-tap>다시 시도</span></div>
+  </div>
+  <div class="state-note">5xx shown. No connection or timeout: "가입하지 못했어요. 인터넷 연결을 확인해 주세요." Values are kept and back works again.</div>
+</div>
+
+<!-- ========== 19. SIGN-UP DARK ========== -->
+<div class="state">
+  <div class="state-label">19. 03 회원가입 (다크)</div>
+  <div class="frame dark">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title">회원가입</div></div>
+    <div class="content"><div class="page">
+      <div class="fields" style="padding-top:var(--space-lg)">
+        <div><div class="tf" data-tap><span class="lbl">이메일</span><span class="val">haneul.dev@example.com</span></div><div class="helper">로그인할 때 쓰는 주소예요. 오타가 없는지 확인해 주세요.</div></div>
+        <div><div class="tf" data-tap><span class="lbl">비밀번호</span><span class="val">••••••••••••••••</span><span class="icon-btn" data-tap aria-label="비밀번호 표시"><svg class="i"><use href="#i-eye"/></svg></span></div><div class="helper">8자 이상 64자 이하</div></div>
+        <div>
+          <div class="tf err" data-tap><span class="lbl">비밀번호 확인</span><span class="val">•••••••••••••••</span></div><div class="helper err" role="alert">비밀번호가 서로 달라요.</div>
+          <div class="note-line"><svg><use href="#i-info"/></svg><span>비밀번호 재설정은 아직 지원하지 않아요. 잊으면 이 계정에 다시 로그인할 수 없으니 꼭 기억해 두세요.</span></div>
+        </div>
+      </div>
+      <div class="t-body-m var" style="padding-top:var(--space-xl)">가입하기 전에 개인정보를 어떻게 다루는지 확인해 주세요.</div>
+      <div class="tap48" data-tap role="link"><span class="btn btn-text" style="margin-left:-12px"><svg><use href="#i-open"/></svg>개인정보처리방침 보기</span></div>
+      <div class="tap48" data-tap style="margin-top:var(--space-sm)"><span class="btn btn-filled block">가입하기</span></div>
+      <div class="switch-row"><span class="t-body-m var">이미 계정이 있나요?</span><span class="tap48" data-tap><span class="btn btn-text">로그인</span></span></div>
+    </div></div>
+  </div>
+  <div class="state-note">Shown with a mismatch error. Error text on surface 10.9 : 1 in dark.</div>
+</div>
+
+<!-- ========== 20. SIGN-UP 200 % TEXT ========== -->
+<div class="state">
+  <div class="state-label">20. 03 회원가입 (글자 크기 200 % · 위쪽)</div>
+  <div class="frame text-200">
+    <div class="statusbar"><span>9:41</span><span>LTE 100%</span></div>
+    <div class="appbar"><span class="icon-btn on-surface" data-tap aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></span><div class="title">회원가입</div></div>
+    <div class="content"><div class="page">
+      <div class="fields" style="padding-top:var(--space-xl)">
+        <div><div class="tf" data-tap><span class="val rest">이메일</span></div><div class="helper">로그인할 때 쓰는 주소예요. 오타가 없는지 확인해 주세요.</div></div>
+        <div><div class="tf" data-tap><span class="val rest">비밀번호</span><span class="icon-btn" data-tap aria-label="비밀번호 표시"><svg class="i"><use href="#i-eye"/></svg></span></div><div class="helper">8자 이상 64자 이하</div></div>
+        <div>
+          <div class="tf" data-tap><span class="val rest">비밀번호 확인</span></div>
+          <div class="note-line"><svg><use href="#i-info"/></svg><span>비밀번호 재설정은 아직 지원하지 않아요. 잊으면 이 계정에 다시 로그인할 수 없으니 꼭 기억해 두세요.</span></div>
+        </div>
+      </div>
+      <div class="t-body-m var" style="padding-top:var(--space-xl)">가입하기 전에 개인정보를 어떻게 다루는지 확인해 주세요.</div>
+    </div></div>
+  </div>
+  <div class="state-note">The page scrolls to the privacy link, the button and the login link (cut off here). Helper texts wrap and are never truncated (<code>helperMaxLines</code> / <code>errorMaxLines</code> must be set, since the default is one line).</div>
+</div>
+
+</div>
+</body>
+</html>

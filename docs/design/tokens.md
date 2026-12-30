@@ -1,6 +1,6 @@
 # Design tokens: interview-loop
 
-Version 1 · 2026-12-15 (icons/notes appended 2026-12-17, 2026-12-21 batches 3 and 4, 2026-12-22 batch 5; values unchanged) · Single source of truth for color, type, spacing, shape, elevation, icons.
+Version 1 · 2026-12-15 (icons/notes appended 2026-12-17, 2026-12-21 batches 3 and 4, 2026-12-22 batch 5, 2026-12-29 batch 6; values unchanged) · Single source of truth for color, type, spacing, shape, elevation, icons.
 Screens under `screens/` use these as CSS custom properties (`--color-primary`, `--type-title-large-size`, `--space-lg` ...).
 Flutter: map 1:1 to `ColorScheme`, `TextTheme`, and `ThemeExtension`s. **Change this file first, then screens.**
 
@@ -248,6 +248,9 @@ Scrim behind sheet/dialog: black at 32 % (Flutter default barrier). Mockups appr
 | 16 "찾고 있어요" status | `Icons.hourglass_empty` (batch 5) |
 | 16 더 보기 / 접기 | `Icons.expand_more` / `Icons.expand_less` (batch 5) |
 | 16 section/box error | `Icons.error_outline` (existing) |
+| show / hide password (02, 03) | `Icons.visibility_outlined` (tap to show) / `Icons.visibility_off_outlined` (tap to hide) (batch 6) |
+| 02 notice: neutral / 401 | `Icons.info_outline` / `Icons.error_outline` (existing) |
+| 03 개인정보처리방침 보기 | `Icons.open_in_new` (existing) |
 
 ## 7. Batch 3 component notes (2026-12-21)
 
@@ -295,3 +298,19 @@ No new color, type, spacing or shape tokens. New uses of existing roles:
 - The error-filled button is the **only** filled use of `error`; it appears once (15) as that screen's single primary action. Disabled = Flutter default (onSurface 12 % container / 38 % label) with the explanation in the checkbox label above it.
 - `SegmentedButton` (16, 11 similar view): Flutter M3 defaults (selected `secondaryContainer` + check, `outline` border), as in 10.
 - `ListTile` (14): Flutter M3 defaults (min height 56; 72 for two-line), leading icon onSurfaceVariant.
+
+## 10. Batch 6 component notes (2026-12-29: 01, 02, 03)
+
+No new color, type, spacing or shape tokens. New uses of existing roles:
+
+| Element | Pair | Contrast (light / dark) |
+|---|---|---|
+| 01 system splash background | surface (same color as the first Flutter frame) | – |
+| 02 wordmark, links (02, 03) | primary on surface | 6.12 / 10.9 : 1 |
+| 02 notice title / body | onSurface / onSurfaceVariant on surfaceContainerHighest | 13.3 / 9.52 : 1; 7.22 / 7.21 : 1 |
+| 02 notice icon, error (401) | error on surfaceContainerHighest | 5.01 / 7.22 : 1 (non-text, paired with text) |
+| Field error text (02, 03) | error on surface | 6.16 / 10.9 : 1 |
+| Visibility toggle icon | onSurfaceVariant on surface | 8.87 / 10.9 : 1 (non-text) |
+
+- The main button is a full-width `FilledButton` in the page (primary / onPrimary), 40 dp high with a 48 dp target. Its progress indicator is 18 dp in onPrimary.
+- The 02 notice reuses the notice box of 10 and 15: surfaceContainerHighest, radius `small`, padding `md` / `lg`, 20 dp icon.
