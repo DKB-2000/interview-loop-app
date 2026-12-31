@@ -14,12 +14,15 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final RefreshTokenService refreshTokenService;
     private final String dummyHash;   // 없는 이메일일 때도 비밀번호를 비교하기 위한 값
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, TokenService tokenService) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                       TokenService tokenService, RefreshTokenService refreshTokenService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
+        this.refreshTokenService = refreshTokenService;
         this.dummyHash = passwordEncoder.encode("dummy-password");
     }
 
@@ -38,7 +41,7 @@ public class AuthService {
         return tokenService.issue(user);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public TokenResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(normalize(request.email())).orElse(null);
         String hash = user != null ? user.getPasswordHash() : dummyHash;   // 응답 시간으로 가입 여부가 드러나지 않게
@@ -52,5 +55,15 @@ public class AuthService {
     // Me@Example.com과 me@example.com을 같은 이메일로 취급
     private String normalize(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    @Transactional
+    public TokenResponse refresh(RefreshRequest request) {
+        User user = refreshTokenService.use(request.refreshToken());
+        return tokenService.issue(user);
+    }
+
+    public void logout(RefreshRequest request) {
+        refreshTokenService.revoke(request.refreshToken());
     }
 }

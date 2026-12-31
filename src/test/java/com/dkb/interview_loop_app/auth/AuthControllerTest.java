@@ -46,10 +46,11 @@ class AuthControllerTest {
     @Test
     @DisplayName("가입에 성공하면 201과 토큰")
     void signup_success() throws Exception {
-        given(authService.signup(any())).willReturn(new TokenResponse("access", 1800));
+        given(authService.signup(any())).willReturn(new TokenResponse("access", "refresh", 1800));
         signup("me@example.com", "password1")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.accessToken").value("access"))
+                .andExpect(jsonPath("$.refreshToken").value("refresh"))
                 .andExpect(jsonPath("$.expiresIn").value(1800));
     }
 
@@ -81,7 +82,7 @@ class AuthControllerTest {
     @Test
     @DisplayName("로그인에 성공하면 200과 토큰")
     void login_success() throws Exception {
-        given(authService.login(any())).willReturn(new TokenResponse("access", 1800));
+        given(authService.login(any())).willReturn(new TokenResponse("access", "refresh", 1800));
         login("me@example.com", "password1")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").value("access"));
@@ -102,5 +103,46 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.errors.email").exists())
                 .andExpect(jsonPath("$.errors.password").exists());
         then(authService).shouldHaveNoInteractions();
+    }
+
+    private ResultActions sendRefreshToken(String path, String refreshToken) throws Exception {
+        return mockMvc.perform(post(path)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"refreshToken": "%s"}
+                        """.formatted(refreshToken)));
+    }
+
+    @Test
+    @DisplayName("갱신에 성공하면 200과 새 토큰 한 쌍")
+    void refresh_success() throws Exception {
+        given(authService.refresh(any())).willReturn(new TokenResponse("access2", "refresh2", 1800));
+        sendRefreshToken("/auth/refresh", "refresh")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("access2"))
+                .andExpect(jsonPath("$.refreshToken").value("refresh2"));
+    }
+
+    @Test
+    @DisplayName("쓸 수 없는 refresh token이면 401")
+    void refresh_invalid() throws Exception {
+        given(authService.refresh(any())).willThrow(new InvalidRefreshTokenException());
+        sendRefreshToken("/auth/refresh", "refresh").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("refresh token이 비어 있으면 400, Service는 호출하지 않는다")
+    void refresh_empty() throws Exception {
+        sendRefreshToken("/auth/refresh", "")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.refreshToken").exists());
+        then(authService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("로그아웃하면 204")
+    void logout_success() throws Exception {
+        sendRefreshToken("/auth/logout", "refresh").andExpect(status().isNoContent());
+        then(authService).should().logout(new RefreshRequest("refresh"));
     }
 }

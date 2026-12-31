@@ -15,11 +15,14 @@ import java.time.Instant;
 @Service
 public class TokenService {
     private final JwtEncoder jwtEncoder;
+    private final RefreshTokenService refreshTokenService;
     private final Duration accessTokenTtl;
 
     public TokenService(JwtEncoder jwtEncoder,
+                        RefreshTokenService refreshTokenService,
                         @Value("${auth.access-token-ttl}") Duration accessTokenTtl) {
         this.jwtEncoder = jwtEncoder;
+        this.refreshTokenService = refreshTokenService;
         this.accessTokenTtl = accessTokenTtl;
     }
 
@@ -32,6 +35,6 @@ public class TokenService {
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         String accessToken = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
-        return new TokenResponse(accessToken, accessTokenTtl.toSeconds());
+        return new TokenResponse(accessToken, refreshTokenService.issue(user), accessTokenTtl.toSeconds());
     }
 }

@@ -2,6 +2,7 @@ package com.dkb.interview_loop_app.common;
 
 import com.dkb.interview_loop_app.application.ApplicationNotFoundException;
 import com.dkb.interview_loop_app.auth.InvalidCredentialsException;
+import com.dkb.interview_loop_app.auth.InvalidRefreshTokenException;
 import com.dkb.interview_loop_app.category.CategoryNotFoundException;
 import com.dkb.interview_loop_app.interview.InterviewNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -101,8 +102,8 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
-    @ExceptionHandler(InvalidCredentialsException.class)
-    public ProblemDetail handleInvalidCredentials(InvalidCredentialsException e) {
+    @ExceptionHandler({InvalidCredentialsException.class, InvalidRefreshTokenException.class})
+    public ProblemDetail handleUnauthorized(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
     }
 
