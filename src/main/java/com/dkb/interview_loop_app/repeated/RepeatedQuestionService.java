@@ -20,12 +20,12 @@ public class RepeatedQuestionService {
         this.categoryService = categoryService;
     }
 
-    public List<RepeatedCategoryResponse> findRepeatedCategories(QuestionType type, int minCount) {
-        return repeatedQuestionRepository.findRepeatedCategories(type, minCount);
+    public List<RepeatedCategoryResponse> findRepeatedCategories(Long userId, QuestionType type, int minCount) {
+        return repeatedQuestionRepository.findRepeatedCategories(userId, type, minCount);
     }
 
-    public List<Question> findByCategory(Long categoryId) {
-        categoryService.findById(categoryId);   // 없는 카테고리면 404
-        return repeatedQuestionRepository.findByCategoryIdOrderByInterviewInterviewedAtDesc(categoryId);
+    public List<Question> findByCategory(Long userId, Long categoryId) {
+        categoryService.findById(userId, categoryId);   // 없는 카테고리면 404
+        return repeatedQuestionRepository.findByCategoryIdAndInterviewApplicationUserIdOrderByInterviewInterviewedAtDesc(categoryId, userId);
     }
 }

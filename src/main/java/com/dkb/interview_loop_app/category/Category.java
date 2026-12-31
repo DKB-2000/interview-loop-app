@@ -1,5 +1,8 @@
 package com.dkb.interview_loop_app.category;
 
+import com.dkb.interview_loop_app.user.User;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -9,13 +12,18 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "category",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"type", "name"}))
+        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "type", "name"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Category {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")               // null = 기본 제공 (모두에게 보임)
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    private User user;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -29,7 +37,8 @@ public class Category {
 
     private LocalDateTime createdAt;
 
-    private Category(QuestionType type, String name, boolean builtIn) {
+    private Category(User user, QuestionType type, String name, boolean builtIn) {
+        this.user = user;
         this.type = type;
         this.name = name;
         this.builtIn = builtIn;
@@ -37,11 +46,11 @@ public class Category {
     }
 
     public static Category builtIn(QuestionType type, String name) {
-        return new Category(type, name, true);
+        return new Category(null, type, name, true);
     }
 
-    public static Category custom(QuestionType type, String name) {
-        return new Category(type, name, false);
+    public static Category custom(User user, QuestionType type, String name) {
+        return new Category(user, type, name, false);
     }
 
     public void rename(String name) {

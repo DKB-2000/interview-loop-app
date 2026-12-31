@@ -19,15 +19,17 @@ public interface RepeatedQuestionRepository extends Repository<Question, Long> {
                 join q.category c
                 join q.interview i
                 join i.application a
-            where (:type is null or c.type = :type)
+            where a.user.id = :userId
+              and (:type is null or c.type = :type)
             group by c.id, c.type, c.name
             having count(distinct a.companyName) >= :minCount
             order by count(q) desc, avg(q.rating) asc
             """)
-    List<RepeatedCategoryResponse> findRepeatedCategories(@Param("type") QuestionType type,
+    List<RepeatedCategoryResponse> findRepeatedCategories(@Param("userId") Long userId,
+                                                          @Param("type") QuestionType type,
                                                           @Param("minCount") long minCount);
 
     // 질문 → 면접 → 지원 내역까지 한 번에 join해서 가져온다
     @EntityGraph(attributePaths = {"interview", "interview.application"})
-    List<Question> findByCategoryIdOrderByInterviewInterviewedAtDesc(Long categoryId);
+    List<Question> findByCategoryIdAndInterviewApplicationUserIdOrderByInterviewInterviewedAtDesc(Long categoryId, Long userId);
 }

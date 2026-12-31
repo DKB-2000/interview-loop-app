@@ -98,7 +98,7 @@ class SimilarGroupServiceTest {
         create(dawnInterviewId, GC_2, 3);
         create(dawnInterviewId, THREAD, 1);
 
-        List<SimilarGroupResponse> groups = similarGroupService.findGroups();
+        List<SimilarGroupResponse> groups = similarGroupService.findGroups(user.getId());
 
         assertThat(groups).hasSize(2);
         SimilarGroupResponse salary = groups.getFirst();   // 회사 2곳 → 1등
@@ -119,7 +119,7 @@ class SimilarGroupServiceTest {
         Question salary1 = create(dawnInterviewId, SALARY_1, 2);
         Question salary2 = create(noonInterviewId, SALARY_2, 4);
 
-        SimilarGroupDetailResponse detail = similarGroupService.findGroup(salary1.getId());
+        SimilarGroupDetailResponse detail = similarGroupService.findGroup(user.getId(), salary1.getId());
 
         assertThat(detail.group().groupId()).isEqualTo(salary1.getId());
         assertThat(detail.members()).extracting(SimilarGroupMemberResponse::questionId)
@@ -133,16 +133,16 @@ class SimilarGroupServiceTest {
         create(dawnInterviewId, SALARY_1, 2);
         Question salary2 = create(noonInterviewId, SALARY_2, 4);
 
-        assertThatThrownBy(() -> similarGroupService.findGroup(salary2.getId()))
+        assertThatThrownBy(() -> similarGroupService.findGroup(user.getId(), salary2.getId()))
                 .isInstanceOf(SimilarGroupNotFoundException.class);
-        assertThatThrownBy(() -> similarGroupService.findGroup(999_999L))
+        assertThatThrownBy(() -> similarGroupService.findGroup(user.getId(), 999_999L))
                 .isInstanceOf(SimilarGroupNotFoundException.class);
     }
 
     @Test
     @DisplayName("질문이 없으면 빈 목록")
     void findGroups_empty() {
-        assertThat(similarGroupService.findGroups()).isEmpty();
+        assertThat(similarGroupService.findGroups(user.getId())).isEmpty();
     }
 
     private Long interview(String companyName, LocalDateTime at) {

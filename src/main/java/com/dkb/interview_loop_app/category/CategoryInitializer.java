@@ -30,7 +30,7 @@ public class CategoryInitializer implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         for (QuestionType type : QuestionType.values()) {
             for (String name : DEFAULTS.get(type)) {
-                if (!categoryRepository.existsByTypeAndName(type, name)) {
+                if (!categoryRepository.existsByTypeAndNameAndUserIsNull(type, name)) {
                     categoryRepository.save(Category.builtIn(type, name));
                 }
             }

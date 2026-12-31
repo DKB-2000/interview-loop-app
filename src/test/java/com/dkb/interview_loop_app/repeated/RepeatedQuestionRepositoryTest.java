@@ -44,8 +44,9 @@ class RepeatedQuestionRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        Category sameCompanyOnly = persist(Category.custom(QuestionType.PERSONALITY, "협업 경험"));   // 한 회사에서만 2번
-        Category twoCompanies = persist(Category.custom(QuestionType.JOB, "전문 지식"));             // 두 회사에서 1번씩
+        user = persist(new User("me@example.com", "hash"));
+        Category sameCompanyOnly = persist(Category.custom(user, QuestionType.PERSONALITY, "협업 경험"));   // 한 회사에서만 2번
+        Category twoCompanies = persist(Category.custom(user, QuestionType.JOB, "전문 지식"));             // 두 회사에서 1번씩
 
         Interview companyA = interviewAt("새벽소프트");
         Interview companyB = interviewAt("파랑물류테크");
@@ -63,7 +64,7 @@ class RepeatedQuestionRepositoryTest {
     @Test
     @DisplayName("minCount=2면 회사 2곳 이상에서 받은 카테고리만 나온다 (한 회사에서 2번은 제외)")
     void minCount2_countsCompaniesNotQuestions() {
-        List<RepeatedCategoryResponse> result = repeatedQuestionRepository.findRepeatedCategories(null, 2);
+        List<RepeatedCategoryResponse> result = repeatedQuestionRepository.findRepeatedCategories(user.getId(), null, 2);
 
         assertThat(result)
                 .extracting(RepeatedCategoryResponse::categoryName)
@@ -73,7 +74,7 @@ class RepeatedQuestionRepositoryTest {
     @Test
     @DisplayName("minCount=1이면 모든 카테고리가 나오고, 회사 수와 질문 수를 따로 센다")
     void minCount1_returnsAllWithCounts() {
-        List<RepeatedCategoryResponse> result = repeatedQuestionRepository.findRepeatedCategories(null, 1);
+        List<RepeatedCategoryResponse> result = repeatedQuestionRepository.findRepeatedCategories(user.getId(), null, 1);
 
         RepeatedCategoryResponse collaboration = result.stream()
                 .filter(r -> r.categoryName().equals("협업 경험"))
@@ -85,9 +86,6 @@ class RepeatedQuestionRepositoryTest {
     private User user;
 
     private Interview interviewAt(String companyName) {
-        if (user == null) {
-            user = persist(new User("me@example.com", "hash"));
-        }
         Application application = persist(new Application(user, companyName, "백엔드 개발자", ApplicationSource.WANTED,
                 null, null, null, StageType.APPLIED, null, null));
         return persist(new Interview(application, 1, InterviewFormat.VIDEO,

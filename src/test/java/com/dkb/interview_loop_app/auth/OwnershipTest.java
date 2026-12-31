@@ -1,5 +1,10 @@
 package com.dkb.interview_loop_app.auth;
 
+import com.dkb.interview_loop_app.category.Category;
+import com.dkb.interview_loop_app.category.QuestionType;
+import com.dkb.interview_loop_app.embedding.QuestionEmbedding;
+import com.dkb.interview_loop_app.embedding.QuestionEmbeddingRepository;
+import org.springframework.transaction.support.TransactionTemplate;
 import com.dkb.interview_loop_app.application.Application;
 import com.dkb.interview_loop_app.application.ApplicationRepository;
 import com.dkb.interview_loop_app.application.ApplicationResult;
@@ -64,6 +69,8 @@ class OwnershipTest {
     @Autowired InterviewRepository interviewRepository;
     @Autowired QuestionRepository questionRepository;
     @Autowired CategoryRepository categoryRepository;
+    @Autowired QuestionEmbeddingRepository embeddingRepository;
+    @Autowired TransactionTemplate transaction;
 
     static final String APPLICATION_BODY = """
             {"companyName": "바뀐회사", "position": "백엔드", "source": "WANTED", "stageType": "OFFER", "result": "PASSED"}
@@ -162,11 +169,93 @@ class OwnershipTest {
         assertThat(questionRepository.count()).isZero();
     }
 
+    @Test
+    @DisplayName("직접 추가한 카테고리는 만든 사람만 보고 쓸 수 있고, 같은 이름은 사용자마다 만들 수 있다")
+    void customCategory_onlyForOwner() throws Exception {
+        Long id = categoryRepository.save(Category.custom(owner, QuestionType.JOB, "코딩 테스트")).getId();
+        int builtInCount = (int) categoryRepository.count() - 1;
+
+        sendJson(owner, "GET", "/categories", "").andExpect(jsonPath("$.length()").value(builtInCount + 1));
+        sendJson(other, "GET", "/categories", "").andExpect(jsonPath("$.length()").value(builtInCount));
+
+        String rename = """
+                {"name": "바뀐 이름"}
+                """;
+        String questionBody = """
+                {"categoryId": %d, "content": "질문", "rating": 3}
+                """.formatted(id);
+        Question othersQuestion = saveQuestion(other, "한낮랩스");
+        sendJson(other, "PUT", "/categories/" + id, rename).andExpect(status().isNotFound());
+        sendJson(other, "DELETE", "/categories/" + id, "").andExpect(status().isNotFound());
+        sendJson(other, "GET", "/repeated-questions/" + id, "").andExpect(status().isNotFound());
+        sendJson(other, "PUT", "/questions/" + othersQuestion.getId(), questionBody).andExpect(status().isNotFound());
+
+        String sameName = """
+                {"type": "JOB", "name": "코딩 테스트"}
+                """;
+        sendJson(other, "POST", "/categories", sameName).andExpect(status().isOk());
+        sendJson(owner, "POST", "/categories", sameName).andExpect(status().isConflict());
+
+        sendJson(owner, "PUT", "/categories/" + id, rename).andExpect(status().isOk());
+        sendJson(owner, "DELETE", "/categories/" + id, "").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("반복 질문 집계에 다른 사용자의 질문이 섞이지 않는다")
+    void repeatedQuestions_onlyMine() throws Exception {
+        saveQuestion(other, "한낮랩스");
+        sendJson(owner, "GET", "/repeated-questions?minCount=1", "")
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].questionCount").value(1));
+        sendJson(owner, "GET", "/repeated-questions?minCount=2", "").andExpect(jsonPath("$.length()").value(0));
+        sendJson(owner, "GET", "/repeated-questions/" + categoryId, "").andExpect(jsonPath("$.length()").value(1));
+
+        saveQuestion(owner, "파랑물류테크");   // 내 질문이 늘면 집계된다
+        sendJson(owner, "GET", "/repeated-questions?minCount=2", "").andExpect(jsonPath("$[0].questionCount").value(2));
+    }
+
+    @Test
+    @DisplayName("비슷한 질문과 묶음은 내 질문끼리만 비교한다")
+    void similarQuestions_onlyMine() throws Exception {
+        saveEmbedding(question);
+        saveEmbedding(saveQuestion(other, "한낮랩스"));   // 벡터가 똑같아도 남의 질문
+        String similar = "/questions/" + question.getId() + "/similar";
+        sendJson(owner, "GET", similar, "")
+                .andExpect(jsonPath("$.status").value("READY"))
+                .andExpect(jsonPath("$.items.length()").value(0));
+        sendJson(owner, "GET", "/similar-groups", "").andExpect(jsonPath("$.length()").value(0));
+
+        saveEmbedding(saveQuestion(owner, "파랑물류테크"));
+        sendJson(owner, "GET", similar, "")
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].companyName").value("파랑물류테크"));
+        sendJson(owner, "GET", "/similar-groups", "").andExpect(jsonPath("$[0].questionCount").value(2));
+        sendJson(other, "GET", "/similar-groups", "").andExpect(jsonPath("$.length()").value(0));
+        sendJson(owner, "GET", "/similar-groups/" + question.getId(), "").andExpect(status().isOk());
+        sendJson(other, "GET", "/similar-groups/" + question.getId(), "").andExpect(status().isNotFound());
+    }
+
+    private Question saveQuestion(User user, String companyName) {
+        Application saved = applicationRepository.save(new Application(user, companyName, "백엔드 개발자",
+                ApplicationSource.WANTED, null, null, null, StageType.APPLIED, null, null));
+        Interview savedInterview = interviewRepository.save(new Interview(saved, 1, InterviewFormat.VIDEO,
+                LocalDateTime.of(2026, 12, 19, 14, 0), null));
+        return questionRepository.save(new Question(savedInterview,
+                categoryRepository.findById(categoryId).orElseThrow(), "1분 자기소개", null, 2));
+    }
+
+    private void saveEmbedding(Question target) {
+        float[] vector = new float[EmbeddingService.DIMENSION];
+        vector[0] = 1;
+        transaction.executeWithoutResult(tx -> embeddingRepository.save(new QuestionEmbedding(
+                questionRepository.findById(target.getId()).orElseThrow(), vector, EmbeddingService.MODEL)));
+    }
+
     private ResultActions send(User user, String method, String path) throws Exception {
         String url = path.replace("{a}", application.getId().toString())
                 .replace("{i}", interview.getId().toString())
                 .replace("{q}", question.getId().toString());
-        String body = "";
+        String body;
         if (path.contains("questions")) {
             body = """
                     {"categoryId": %d, "content": "바뀐 질문", "rating": 5}
@@ -176,6 +265,10 @@ class OwnershipTest {
         } else {
             body = APPLICATION_BODY;
         }
+        return sendJson(user, method, url, body);
+    }
+
+    private ResultActions sendJson(User user, String method, String url, String body) throws Exception {
         return mockMvc.perform(request(HttpMethod.valueOf(method), url)
                 .with(jwt().jwt(token -> token.subject(user.getId().toString())))
                 .contentType(MediaType.APPLICATION_JSON)

@@ -28,7 +28,7 @@ public class QuestionService {
     @Transactional
     public Question create(Long userId, Long interviewId, QuestionCreateRequest request) {
         Interview interview = interviewService.findById(userId, interviewId);           // 없으면 404
-        Category category = categoryService.findById(request.categoryId());    // 없으면 404
+        Category category = categoryService.findById(userId, request.categoryId());    // 없으면 404
         Question saved = questionRepository.save(request.toEntity(interview, category));
         events.publishEvent(new QuestionContentChangedEvent(saved.getId()));   // 커밋 후 임베딩 계산
         return saved;
@@ -47,7 +47,7 @@ public class QuestionService {
     @Transactional
     public Question update(Long userId, Long id, QuestionUpdateRequest request) {
         Question question = findById(userId, id);
-        Category category = categoryService.findById(request.categoryId());
+        Category category = categoryService.findById(userId, request.categoryId());
         boolean contentChanged = !question.getContent().equals(request.content());   // update 전에 비교
         question.update(category, request.content(), request.answer(), request.rating());
         if (contentChanged) {

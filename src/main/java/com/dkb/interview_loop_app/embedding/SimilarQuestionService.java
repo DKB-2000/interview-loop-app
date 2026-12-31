@@ -46,7 +46,7 @@ public class SimilarQuestionService {
         }
 
         // 3. 코사인 유사도 상위 후보를 넉넉히
-        List<SimilarQuestion> candidates = embeddingRepository.findMostSimilar(questionId, props.candidatePool());
+        List<SimilarQuestion> candidates = embeddingRepository.findMostSimilar(userId, questionId, props.candidatePool());
         // 4. 후보 질문을 회사·면접·카테고리와 함께 쿼리 1번으로
         Map<Long, Question> byId = questionRepository.findByIdIn(
                         candidates.stream().map(SimilarQuestion::getQuestionId).toList())

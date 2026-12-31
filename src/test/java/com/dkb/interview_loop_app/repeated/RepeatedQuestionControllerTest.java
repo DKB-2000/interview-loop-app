@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static com.dkb.interview_loop_app.auth.LoggedInUserConfig.USER_ID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.BDDMockito.given;
@@ -34,7 +35,7 @@ class RepeatedQuestionControllerTest {
     @Test
     @DisplayName("minCount를 주지 않으면 2로 조회한다")
     void findRepeated_defaultMinCount() throws Exception {
-        given(repeatedQuestionService.findRepeatedCategories(null, 2)).willReturn(List.of(
+        given(repeatedQuestionService.findRepeatedCategories(USER_ID, null, 2)).willReturn(List.of(
                 new RepeatedCategoryResponse(1L, QuestionType.PERSONALITY, "자기소개", 4L, 3L, 2.5,
                         LocalDateTime.of(2026, 12, 19, 10, 0))));
 
@@ -53,6 +54,6 @@ class RepeatedQuestionControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.minCount").value("minCount는 1 이상입니다."));
 
-        then(repeatedQuestionService).should(never()).findRepeatedCategories(any(), anyInt());
+        then(repeatedQuestionService).should(never()).findRepeatedCategories(any(), any(), anyInt());
     }
 }

@@ -54,8 +54,9 @@ class QuestionEmbeddingRepositoryTest {
 
     @BeforeEach
     void setUp() {
+        user = persist(new User("me@example.com", "hash"));
         Interview interview = interviewAt("새벽소프트");
-        Category category = persist(Category.custom(QuestionType.ETC, "처우 질문"));
+        Category category = persist(Category.custom(user, QuestionType.ETC, "처우 질문"));
 
         base = persist(new Question(interview, category, "희망 연봉이 어떻게 되나요?", null, 3));
         near = persist(new Question(interview, category, "원하시는 처우 수준을 말씀해 주세요.", null, 3));
@@ -82,7 +83,7 @@ class QuestionEmbeddingRepositoryTest {
     @Test
     @DisplayName("비슷한 질문을 유사도 높은 순으로 돌려주고, 자기 자신은 빠진다")
     void findMostSimilar_ordersBySimilarity() {
-        List<SimilarQuestion> result = repository.findMostSimilar(base.getId(), 5);
+        List<SimilarQuestion> result = repository.findMostSimilar(user.getId(), base.getId(), 5);
 
         assertThat(result)
                 .extracting(SimilarQuestion::getQuestionId)
@@ -99,7 +100,7 @@ class QuestionEmbeddingRepositoryTest {
         em.clear();
 
         assertThat(repository.findById(base.getId())).isEmpty();
-        assertThat(repository.findMostSimilar(near.getId(), 5))
+        assertThat(repository.findMostSimilar(user.getId(), near.getId(), 5))
                 .extracting(SimilarQuestion::getQuestionId)
                 .containsExactly(far.getId());
     }
@@ -119,9 +120,6 @@ class QuestionEmbeddingRepositoryTest {
     private User user;
 
     private Interview interviewAt(String companyName) {
-        if (user == null) {
-            user = persist(new User("me@example.com", "hash"));
-        }
         Application application = persist(new Application(user, companyName, "백엔드 개발자", ApplicationSource.WANTED,
                 null, null, null, StageType.APPLIED, null, null));
         return persist(new Interview(application, 1, InterviewFormat.VIDEO,

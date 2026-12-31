@@ -1,5 +1,6 @@
 package com.dkb.interview_loop_app.category;
 
+import com.dkb.interview_loop_app.auth.CurrentUserId;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -16,24 +17,24 @@ public class CategoryController {
     }
 
     @GetMapping("/categories")
-    public List<CategoryResponse> findAll(@RequestParam(required = false) QuestionType type) {
-        return categoryService.findAll(type).stream()
+    public List<CategoryResponse> findAll(@CurrentUserId Long userId, @RequestParam(required = false) QuestionType type) {
+        return categoryService.findAll(userId, type).stream()
                 .map(CategoryResponse::from)
                 .toList();
     }
 
     @PostMapping("/categories")
-    public CategoryResponse create(@Valid @RequestBody CategoryCreateRequest request) {
-        return CategoryResponse.from(categoryService.create(request));
+    public CategoryResponse create(@CurrentUserId Long userId, @Valid @RequestBody CategoryCreateRequest request) {
+        return CategoryResponse.from(categoryService.create(userId, request));
     }
 
     @PutMapping("/categories/{id}")
-    public CategoryResponse rename(@PathVariable Long id, @Valid @RequestBody CategoryUpdateRequest request) {
-        return CategoryResponse.from(categoryService.rename(id, request));
+    public CategoryResponse rename(@CurrentUserId Long userId, @PathVariable Long id, @Valid @RequestBody CategoryUpdateRequest request) {
+        return CategoryResponse.from(categoryService.rename(userId, id, request));
     }
 
     @DeleteMapping("/categories/{id}")
-    public void delete(@PathVariable Long id) {
-        categoryService.delete(id);
+    public void delete(@CurrentUserId Long userId, @PathVariable Long id) {
+        categoryService.delete(userId, id);
     }
 }

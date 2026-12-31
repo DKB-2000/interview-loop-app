@@ -25,12 +25,12 @@ public class SimilarGroupService {
         this.props = props;
     }
 
-    public List<SimilarGroupResponse> findGroups() {
-        return computeGroups().stream().map(Group::summary).toList();
+    public List<SimilarGroupResponse> findGroups(Long userId) {
+        return computeGroups(userId).stream().map(Group::summary).toList();
     }
 
-    public SimilarGroupDetailResponse findGroup(Long groupId) {
-        Group group = computeGroups().stream()
+    public SimilarGroupDetailResponse findGroup(Long userId, Long groupId) {
+        Group group = computeGroups(userId).stream()
                 .filter(g -> g.representative().getId().equals(groupId))
                 .findFirst()
                 .orElseThrow(() -> new SimilarGroupNotFoundException(groupId));
@@ -69,8 +69,8 @@ public class SimilarGroupService {
         }
     }
 
-    private List<Group> computeGroups() {
-        List<QuestionEmbedding> all = embeddingRepository.findAllByModel(EmbeddingService.MODEL);
+    private List<Group> computeGroups(Long userId) {
+        List<QuestionEmbedding> all = embeddingRepository.findAllByModelAndQuestionInterviewApplicationUserId(EmbeddingService.MODEL, userId);
         int n = all.size();
         List<Set<String>> concepts = all.stream()
                 .map(e -> dictionary.conceptsOf(e.getQuestion().getContent())).toList();

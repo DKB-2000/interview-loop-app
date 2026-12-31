@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static com.dkb.interview_loop_app.auth.LoggedInUserConfig.USER_ID;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -34,7 +35,7 @@ class SimilarGroupControllerTest {
     @Test
     @DisplayName("묶음 목록")
     void findGroups() throws Exception {
-        given(similarGroupService.findGroups()).willReturn(List.of(GROUP));
+        given(similarGroupService.findGroups(USER_ID)).willReturn(List.of(GROUP));
 
         mockMvc.perform(get("/similar-groups"))
                 .andExpect(status().isOk())
@@ -47,7 +48,7 @@ class SimilarGroupControllerTest {
     @Test
     @DisplayName("묶음 상세")
     void findGroup() throws Exception {
-        given(similarGroupService.findGroup(22L)).willReturn(new SimilarGroupDetailResponse(GROUP, List.of(
+        given(similarGroupService.findGroup(USER_ID, 22L)).willReturn(new SimilarGroupDetailResponse(GROUP, List.of(
                 new SimilarGroupMemberResponse(22L, "희망 연봉이 어떻게 되나요?", "4천 정도", 2,
                         QuestionType.ETC, "처우·연봉", 7L, 1, LocalDateTime.of(2026, 12, 20, 10, 0),
                         3L, "새벽소프트", "백엔드 개발자"))));
@@ -62,7 +63,7 @@ class SimilarGroupControllerTest {
     @Test
     @DisplayName("묶음이 없으면 404")
     void findGroup_notFound() throws Exception {
-        given(similarGroupService.findGroup(99L)).willThrow(new SimilarGroupNotFoundException(99L));
+        given(similarGroupService.findGroup(USER_ID, 99L)).willThrow(new SimilarGroupNotFoundException(99L));
 
         mockMvc.perform(get("/similar-groups/99"))
                 .andExpect(status().isNotFound())
