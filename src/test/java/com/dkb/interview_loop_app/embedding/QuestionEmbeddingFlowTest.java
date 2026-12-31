@@ -1,5 +1,8 @@
 package com.dkb.interview_loop_app.embedding;
 
+import org.junit.jupiter.api.AfterEach;
+import com.dkb.interview_loop_app.user.User;
+import com.dkb.interview_loop_app.user.UserRepository;
 import com.dkb.interview_loop_app.application.Application;
 import com.dkb.interview_loop_app.application.ApplicationRepository;
 import com.dkb.interview_loop_app.application.ApplicationSource;
@@ -52,6 +55,7 @@ class QuestionEmbeddingFlowTest {
     EmbeddingService embeddingService;
 
     @Autowired QuestionService questionService;
+    @Autowired UserRepository userRepository;
     @Autowired ApplicationRepository applicationRepository;
     @Autowired InterviewRepository interviewRepository;
     @Autowired CategoryRepository categoryRepository;
@@ -62,15 +66,23 @@ class QuestionEmbeddingFlowTest {
     Long interviewId;
     Long categoryId;
 
+    User user;
+
     @BeforeEach
     void setUp() {
+        user = userRepository.save(new User("me@example.com", "hash"));
         given(embeddingService.embed(anyString())).willReturn(VECTOR);
 
-        Application application = applicationRepository.save(new Application("새벽소프트", "백엔드 개발자",
+        Application application = applicationRepository.save(new Application(user, "새벽소프트", "백엔드 개발자",
                 ApplicationSource.WANTED, null, null, null, StageType.APPLIED, null, null));
         interviewId = interviewRepository.save(new Interview(application, 1, InterviewFormat.VIDEO,
                 LocalDateTime.of(2026, 12, 18, 14, 0), null)).getId();
         categoryId = categoryRepository.findAll().getFirst().getId();   // 서버 시작 때 들어간 기본 카테고리
+    }
+
+    @AfterEach
+    void tearDown() {
+        userRepository.deleteAll();   // 지원 내역 → 면접 → 질문 → 벡터까지 DB가 같이 지움
     }
 
     @Test
@@ -92,7 +104,7 @@ class QuestionEmbeddingFlowTest {
     void update_contentChanged_reembeds() {
         Question question = createQuestionAndWaitForEmbedding("이직 사유가 무엇인가요?");
 
-        questionService.update(question.getId(),
+        questionService.update(user.getId(), question.getId(),
                 new QuestionUpdateRequest(categoryId, "현재 회사를 떠나려는 이유는?", null, 3));
 
         verify(embeddingService, timeout(5000)).embed("현재 회사를 떠나려는 이유는?");
@@ -104,14 +116,14 @@ class QuestionEmbeddingFlowTest {
         Question question = createQuestionAndWaitForEmbedding("지원 동기를 말씀해 주세요.");
         clearInvocations(embeddingService);   // 등록 때의 호출은 지우고 수정 이후만 센다
 
-        questionService.update(question.getId(),
+        questionService.update(user.getId(), question.getId(),
                 new QuestionUpdateRequest(categoryId, "지원 동기를 말씀해 주세요.", "답변 추가", 5));
 
         verify(embeddingService, after(1000).never()).embed(anyString());
     }
 
     private Question createQuestion(String content) {
-        return questionService.create(interviewId, new QuestionCreateRequest(categoryId, content, null, 3));
+        return questionService.create(user.getId(), interviewId, new QuestionCreateRequest(categoryId, content, null, 3));
     }
 
     private Question createQuestionAndWaitForEmbedding(String content) {

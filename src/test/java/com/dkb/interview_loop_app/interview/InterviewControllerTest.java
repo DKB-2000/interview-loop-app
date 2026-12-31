@@ -1,5 +1,7 @@
 package com.dkb.interview_loop_app.interview;
 
+import com.dkb.interview_loop_app.user.User;
+import com.dkb.interview_loop_app.auth.LoggedInUserConfig;
 import com.dkb.interview_loop_app.auth.SecurityConfig;
 import com.dkb.interview_loop_app.application.Application;
 import com.dkb.interview_loop_app.application.ApplicationSource;
@@ -16,6 +18,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
 
+import static com.dkb.interview_loop_app.auth.LoggedInUserConfig.USER_ID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -24,7 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(InterviewController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, LoggedInUserConfig.class})
 class InterviewControllerTest {
 
     @Autowired
@@ -37,7 +40,7 @@ class InterviewControllerTest {
     @DisplayName("다른 지원 내역의 면접을 조회하면 404를 응답한다")
     void findById_notFound() throws Exception {
         // given
-        given(interviewService.findById(999L, 1L))
+        given(interviewService.findById(USER_ID, 999L, 1L))
                 .willThrow(new InterviewNotFoundException(999L, 1L));
 
         // when & then
@@ -68,7 +71,7 @@ class InterviewControllerTest {
     @DisplayName("수정에 성공하면 200과 바뀐 값을 응답한다")
     void update_success() throws Exception {
         // given
-        Application application = new Application("테스트회사", "백엔드 개발자", ApplicationSource.WANTED,
+        Application application = new Application(new User("me@example.com", "hash"), "테스트회사", "백엔드 개발자", ApplicationSource.WANTED,
                 null, null, null, StageType.PRACTICAL_INTERVIEW, null, null);
         ReflectionTestUtils.setField(application, "id", 1L);
 
@@ -76,7 +79,7 @@ class InterviewControllerTest {
                 LocalDateTime.of(2026, 12, 21, 10, 0), "수정한 후기");
         ReflectionTestUtils.setField(interview, "id", 10L);
 
-        given(interviewService.update(eq(1L), eq(10L), any())).willReturn(interview);
+        given(interviewService.update(eq(USER_ID), eq(1L), eq(10L), any())).willReturn(interview);
 
         String body = """
                 {"round": 2, "format": "ONSITE", "interviewedAt": "2026-12-21T10:00:00", "review": "수정한 후기"}

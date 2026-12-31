@@ -1,5 +1,7 @@
 package com.dkb.interview_loop_app.question;
 
+import com.dkb.interview_loop_app.user.User;
+import com.dkb.interview_loop_app.auth.LoggedInUserConfig;
 import com.dkb.interview_loop_app.auth.SecurityConfig;
 import com.dkb.interview_loop_app.application.Application;
 import com.dkb.interview_loop_app.application.ApplicationSource;
@@ -19,6 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
 
+import static com.dkb.interview_loop_app.auth.LoggedInUserConfig.USER_ID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -30,7 +33,7 @@ import com.dkb.interview_loop_app.category.QuestionType;
 
 
 @WebMvcTest(QuestionController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, LoggedInUserConfig.class})
 class QuestionControllerTest {
 
     @Autowired
@@ -63,7 +66,7 @@ class QuestionControllerTest {
     @DisplayName("없는 면접에 질문을 등록하면 404를 응답한다")
     void create_interviewNotFound() throws Exception {
         // given
-        given(questionService.create(eq(999L), any()))
+        given(questionService.create(eq(USER_ID), eq(999L), any()))
                 .willThrow(new InterviewNotFoundException(999L));
         String body = """
                 {"categoryId": 1, "content": "자기소개 해주세요", "rating": 3}
@@ -81,7 +84,7 @@ class QuestionControllerTest {
     @DisplayName("질문 단건 조회에 성공하면 200과 응답 필드를 돌려준다")
     void findById_success() throws Exception {
         // given
-        Application application = new Application("테스트회사", "백엔드 개발자", ApplicationSource.WANTED,
+        Application application = new Application(new User("me@example.com", "hash"), "테스트회사", "백엔드 개발자", ApplicationSource.WANTED,
                 null, null, null, StageType.PRACTICAL_INTERVIEW, null, null);
         Interview interview = new Interview(application, 1, InterviewFormat.VIDEO,
                 LocalDateTime.of(2026, 12, 20, 14, 0), null);
@@ -93,7 +96,7 @@ class QuestionControllerTest {
         Question question = new Question(interview, category, "자기소개 해주세요", "저는...", 2);
         ReflectionTestUtils.setField(question, "id", 10L);
 
-        given(questionService.findById(10L)).willReturn(question);
+        given(questionService.findById(USER_ID, 10L)).willReturn(question);
 
         // when & then
         mockMvc.perform(get("/questions/10"))

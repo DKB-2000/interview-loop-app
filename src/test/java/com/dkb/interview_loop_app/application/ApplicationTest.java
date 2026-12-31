@@ -1,5 +1,6 @@
 package com.dkb.interview_loop_app.application;
 
+import com.dkb.interview_loop_app.user.User;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -10,7 +11,7 @@ class ApplicationTest {
 
     // 테스트마다 반복되는 객체 생성을 메서드로 뺌
     private Application createApplication() {
-        return new Application("테스트회사", "백엔드 개발자", ApplicationSource.WANTED,
+        return new Application(new User("me@example.com", "hash"), "테스트회사", "백엔드 개발자", ApplicationSource.WANTED,
                 null, null, null, StageType.APPLIED, "서류 제출", null);
     }
 

@@ -20,36 +20,36 @@ public class InterviewService {
 
 
     @Transactional
-    public Interview create(Long applicationId, InterviewCreateRequest request) {
-        Application application = applicationService.findById(applicationId);   // 없으면 404
+    public Interview create(Long userId, Long applicationId, InterviewCreateRequest request) {
+        Application application = applicationService.findById(userId, applicationId);   // 없으면 404
         return interviewRepository.save(request.toEntity(application));
     }
 
-    public List<Interview> findByApplication(Long applicationId) {
-        applicationService.findById(applicationId);   // 지원 내역이 있는지 먼저 확인 (없으면 404)
+    public List<Interview> findByApplication(Long userId, Long applicationId) {
+        applicationService.findById(userId, applicationId);   // 지원 내역이 있는지 먼저 확인 (없으면 404)
         return interviewRepository.findByApplicationIdOrderByInterviewedAtAsc(applicationId);
     }
 
-    public Interview findById(Long applicationId, Long interviewId) {
-        return interviewRepository.findByIdAndApplicationId(interviewId, applicationId)
+    public Interview findById(Long userId, Long applicationId, Long interviewId) {
+        return interviewRepository.findByIdAndApplicationIdAndApplicationUserId(interviewId, applicationId, userId)
                 .orElseThrow(() -> new InterviewNotFoundException(applicationId, interviewId));
     }
 
-    public Interview findById(Long interviewId) {
-        return interviewRepository.findById(interviewId)
+    public Interview findById(Long userId, Long interviewId) {
+        return interviewRepository.findByIdAndApplicationUserId(interviewId, userId)
                 .orElseThrow(() -> new InterviewNotFoundException(interviewId));
     }
 
     @Transactional
-    public Interview update(Long applicationId, Long interviewId, InterviewUpdateRequest request) {
-        Interview interview = findById(applicationId, interviewId);
+    public Interview update(Long userId, Long applicationId, Long interviewId, InterviewUpdateRequest request) {
+        Interview interview = findById(userId, applicationId, interviewId);
         interview.update(request.round(), request.format(), request.interviewedAt(), request.review());
         return interview;   // save() 없이 변경 감지로 UPDATE
     }
 
     @Transactional
-    public void delete(Long applicationId, Long interviewId) {
-        Interview interview = findById(applicationId, interviewId);
+    public void delete(Long userId, Long applicationId, Long interviewId) {
+        Interview interview = findById(userId, applicationId, interviewId);
         interviewRepository.delete(interview);
     }
 }

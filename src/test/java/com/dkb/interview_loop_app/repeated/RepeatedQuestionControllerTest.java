@@ -1,5 +1,6 @@
 package com.dkb.interview_loop_app.repeated;
 
+import com.dkb.interview_loop_app.auth.LoggedInUserConfig;
 import com.dkb.interview_loop_app.auth.SecurityConfig;
 import com.dkb.interview_loop_app.category.QuestionType;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(RepeatedQuestionController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, LoggedInUserConfig.class})
 class RepeatedQuestionControllerTest {
     @Autowired
     MockMvc mockMvc;

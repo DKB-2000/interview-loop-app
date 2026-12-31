@@ -1,5 +1,6 @@
 package com.dkb.interview_loop_app.embedding;
 
+import com.dkb.interview_loop_app.user.User;
 import com.dkb.interview_loop_app.application.Application;
 import com.dkb.interview_loop_app.application.ApplicationSource;
 import com.dkb.interview_loop_app.application.StageType;
@@ -115,8 +116,13 @@ class QuestionEmbeddingRepositoryTest {
         return v;
     }
 
+    private User user;
+
     private Interview interviewAt(String companyName) {
-        Application application = persist(new Application(companyName, "백엔드 개발자", ApplicationSource.WANTED,
+        if (user == null) {
+            user = persist(new User("me@example.com", "hash"));
+        }
+        Application application = persist(new Application(user, companyName, "백엔드 개발자", ApplicationSource.WANTED,
                 null, null, null, StageType.APPLIED, null, null));
         return persist(new Interview(application, 1, InterviewFormat.VIDEO,
                 LocalDateTime.of(2026, 12, 18, 14, 0), null));

@@ -1,5 +1,6 @@
 package com.dkb.interview_loop_app.interview;
 
+import com.dkb.interview_loop_app.auth.CurrentUserId;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -15,31 +16,31 @@ public class InterviewController {
     }
 
     @PostMapping("/applications/{applicationId}/interviews")
-    public InterviewResponse create(@PathVariable Long applicationId,
+    public InterviewResponse create(@CurrentUserId Long userId, @PathVariable Long applicationId,
                                     @Valid @RequestBody InterviewCreateRequest request) {
-        return InterviewResponse.from(interviewService.create(applicationId, request));
+        return InterviewResponse.from(interviewService.create(userId, applicationId, request));
     }
 
     @GetMapping("/applications/{applicationId}/interviews")
-    public List<InterviewResponse> findByApplication(@PathVariable Long applicationId) {
-        return interviewService.findByApplication(applicationId).stream()
+    public List<InterviewResponse> findByApplication(@CurrentUserId Long userId, @PathVariable Long applicationId) {
+        return interviewService.findByApplication(userId, applicationId).stream()
                 .map(InterviewResponse::from)
                 .toList();
     }
 
     @GetMapping("/applications/{applicationId}/interviews/{interviewId}")
-    public InterviewResponse findById(@PathVariable Long applicationId, @PathVariable Long interviewId) {
-        return InterviewResponse.from(interviewService.findById(applicationId, interviewId));
+    public InterviewResponse findById(@CurrentUserId Long userId, @PathVariable Long applicationId, @PathVariable Long interviewId) {
+        return InterviewResponse.from(interviewService.findById(userId, applicationId, interviewId));
     }
 
     @PutMapping("/applications/{applicationId}/interviews/{interviewId}")
-    public InterviewResponse update(@PathVariable Long applicationId, @PathVariable Long interviewId,
+    public InterviewResponse update(@CurrentUserId Long userId, @PathVariable Long applicationId, @PathVariable Long interviewId,
                                     @Valid @RequestBody InterviewUpdateRequest request) {
-        return InterviewResponse.from(interviewService.update(applicationId, interviewId, request));
+        return InterviewResponse.from(interviewService.update(userId, applicationId, interviewId, request));
     }
 
     @DeleteMapping("/applications/{applicationId}/interviews/{interviewId}")
-    public void delete(@PathVariable Long applicationId, @PathVariable Long interviewId) {
-        interviewService.delete(applicationId, interviewId);
+    public void delete(@CurrentUserId Long userId, @PathVariable Long applicationId, @PathVariable Long interviewId) {
+        interviewService.delete(userId, applicationId, interviewId);
     }
 }

@@ -19,5 +19,8 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     @EntityGraph(attributePaths = {"interview", "interview.application", "category"})
     List<Question> findByIdIn(Collection<Long> ids);
 
+    @EntityGraph(attributePaths = "category")
+    Optional<Question> findByIdAndInterviewApplicationUserId(Long id, Long userId);
+
     boolean existsByCategoryId(Long categoryId);
 }

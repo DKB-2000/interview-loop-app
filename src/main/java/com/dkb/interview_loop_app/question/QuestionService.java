@@ -26,27 +26,27 @@ public class QuestionService {
     }
 
     @Transactional
-    public Question create(Long interviewId, QuestionCreateRequest request) {
-        Interview interview = interviewService.findById(interviewId);           // 없으면 404
+    public Question create(Long userId, Long interviewId, QuestionCreateRequest request) {
+        Interview interview = interviewService.findById(userId, interviewId);           // 없으면 404
         Category category = categoryService.findById(request.categoryId());    // 없으면 404
         Question saved = questionRepository.save(request.toEntity(interview, category));
         events.publishEvent(new QuestionContentChangedEvent(saved.getId()));   // 커밋 후 임베딩 계산
         return saved;
     }
 
-    public List<Question> findByInterview(Long interviewId) {
-        interviewService.findById(interviewId);   // 면접이 있는지 먼저 확인 (없으면 404)
+    public List<Question> findByInterview(Long userId, Long interviewId) {
+        interviewService.findById(userId, interviewId);   // 면접이 있는지 먼저 확인 (없으면 404)
         return questionRepository.findByInterviewIdOrderByIdAsc(interviewId);
     }
 
-    public Question findById(Long id) {
-        return questionRepository.findById(id)
+    public Question findById(Long userId, Long id) {
+        return questionRepository.findByIdAndInterviewApplicationUserId(id, userId)
                 .orElseThrow(() -> new QuestionNotFoundException(id));
     }
 
     @Transactional
-    public Question update(Long id, QuestionUpdateRequest request) {
-        Question question = findById(id);
+    public Question update(Long userId, Long id, QuestionUpdateRequest request) {
+        Question question = findById(userId, id);
         Category category = categoryService.findById(request.categoryId());
         boolean contentChanged = !question.getContent().equals(request.content());   // update 전에 비교
         question.update(category, request.content(), request.answer(), request.rating());
@@ -57,7 +57,7 @@ public class QuestionService {
     }
 
     @Transactional
-    public void delete(Long id) {
-        questionRepository.delete(findById(id));
+    public void delete(Long userId, Long id) {
+        questionRepository.delete(findById(userId, id));
     }
 }

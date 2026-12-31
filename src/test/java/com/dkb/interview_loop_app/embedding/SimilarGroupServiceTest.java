@@ -1,5 +1,7 @@
 package com.dkb.interview_loop_app.embedding;
 
+import com.dkb.interview_loop_app.user.User;
+import com.dkb.interview_loop_app.user.UserRepository;
 import com.dkb.interview_loop_app.application.Application;
 import com.dkb.interview_loop_app.application.ApplicationRepository;
 import com.dkb.interview_loop_app.application.ApplicationSource;
@@ -47,6 +49,7 @@ class SimilarGroupServiceTest {
 
     @Autowired SimilarGroupService similarGroupService;
     @Autowired QuestionService questionService;
+    @Autowired UserRepository userRepository;
     @Autowired ApplicationRepository applicationRepository;
     @Autowired InterviewRepository interviewRepository;
     @Autowired CategoryRepository categoryRepository;
@@ -65,8 +68,11 @@ class SimilarGroupServiceTest {
     Long noonInterviewId;    // 한낮랩스 12-18
     Long categoryId;
 
+    User user;
+
     @BeforeEach
     void setUp() {
+        user = userRepository.save(new User("me@example.com", "hash"));
         given(embeddingService.embed(SALARY_1)).willReturn(vector(0, 1.0, 1, 0.0));
         given(embeddingService.embed(SALARY_2)).willReturn(vector(0, 0.45, 1, Math.sqrt(1 - 0.45 * 0.45)));
         given(embeddingService.embed(THREAD)).willReturn(vector(2, 1.0, 5, 0.0));
@@ -80,7 +86,7 @@ class SimilarGroupServiceTest {
 
     @AfterEach
     void tearDown() {
-        applicationRepository.deleteAll();   // 면접 → 질문 → 벡터까지 DB가 같이 지움
+        userRepository.deleteAll();   // 면접 → 질문 → 벡터까지 DB가 같이 지움
     }
 
     @Test
@@ -140,13 +146,13 @@ class SimilarGroupServiceTest {
     }
 
     private Long interview(String companyName, LocalDateTime at) {
-        Application application = applicationRepository.save(new Application(companyName, "백엔드 개발자",
+        Application application = applicationRepository.save(new Application(user, companyName, "백엔드 개발자",
                 ApplicationSource.WANTED, null, null, null, StageType.APPLIED, null, null));
         return interviewRepository.save(new Interview(application, 1, InterviewFormat.VIDEO, at, null)).getId();
     }
 
     private Question create(Long interviewId, String content, int rating) {
-        Question question = questionService.create(interviewId, new QuestionCreateRequest(categoryId, content, null, rating));
+        Question question = questionService.create(user.getId(), interviewId, new QuestionCreateRequest(categoryId, content, null, rating));
         await().atMost(Duration.ofSeconds(5))
                 .until(() -> embeddingRepository.findById(question.getId()).isPresent());
         return question;

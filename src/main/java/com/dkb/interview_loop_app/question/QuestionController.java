@@ -1,5 +1,6 @@
 package com.dkb.interview_loop_app.question;
 
+import com.dkb.interview_loop_app.auth.CurrentUserId;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -16,31 +17,31 @@ public class QuestionController {
     }
 
     @PostMapping("/interviews/{interviewId}/questions")
-    public QuestionResponse create(@PathVariable Long interviewId,
+    public QuestionResponse create(@CurrentUserId Long userId, @PathVariable Long interviewId,
                                    @Valid @RequestBody QuestionCreateRequest request) {
-        return QuestionResponse.from(questionService.create(interviewId, request));
+        return QuestionResponse.from(questionService.create(userId, interviewId, request));
     }
 
     @GetMapping("/interviews/{interviewId}/questions")
-    public List<QuestionResponse> findByInterview(@PathVariable Long interviewId) {
-        return questionService.findByInterview(interviewId).stream()
+    public List<QuestionResponse> findByInterview(@CurrentUserId Long userId, @PathVariable Long interviewId) {
+        return questionService.findByInterview(userId, interviewId).stream()
                 .map(QuestionResponse::from)
                 .toList();
     }
 
     @GetMapping("/questions/{id}")
-    public QuestionResponse findById(@PathVariable Long id) {
-        return QuestionResponse.from(questionService.findById(id));
+    public QuestionResponse findById(@CurrentUserId Long userId, @PathVariable Long id) {
+        return QuestionResponse.from(questionService.findById(userId, id));
     }
 
     @PutMapping("/questions/{id}")
-    public QuestionResponse update(@PathVariable Long id,
+    public QuestionResponse update(@CurrentUserId Long userId, @PathVariable Long id,
                                    @Valid @RequestBody QuestionUpdateRequest request) {
-        return QuestionResponse.from(questionService.update(id, request));
+        return QuestionResponse.from(questionService.update(userId, id, request));
     }
 
     @DeleteMapping("/questions/{id}")
-    public void delete(@PathVariable Long id) {
-        questionService.delete(id);
+    public void delete(@CurrentUserId Long userId, @PathVariable Long id) {
+        questionService.delete(userId, id);
     }
 }

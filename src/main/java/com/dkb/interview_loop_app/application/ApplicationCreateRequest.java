@@ -1,5 +1,6 @@
 package com.dkb.interview_loop_app.application;
 
+import com.dkb.interview_loop_app.user.User;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -17,7 +18,7 @@ public record ApplicationCreateRequest(
         @Size(max = 100, message = "단계 이름은 100자 이하로 입력하세요") String stageName,
         @Size(max = 1000, message = "메모는 1000자 이하로 입력하세요") String memo) {
 
-    public Application toEntity() {
-        return new Application(companyName, position, source, jobPostingUrl, deadline, appliedAt, stageType, stageName, memo);
+    public Application toEntity(User user) {
+        return new Application(user, companyName, position, source, jobPostingUrl, deadline, appliedAt, stageType, stageName, memo);
     }
 }

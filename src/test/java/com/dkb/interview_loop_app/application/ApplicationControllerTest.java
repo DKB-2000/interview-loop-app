@@ -1,5 +1,7 @@
 package com.dkb.interview_loop_app.application;
 
+import com.dkb.interview_loop_app.user.User;
+import com.dkb.interview_loop_app.auth.LoggedInUserConfig;
 import com.dkb.interview_loop_app.auth.SecurityConfig;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -10,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.util.ReflectionTestUtils;
+import static com.dkb.interview_loop_app.auth.LoggedInUserConfig.USER_ID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -17,7 +20,7 @@ import static org.mockito.BDDMockito.then;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 @WebMvcTest(ApplicationController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, LoggedInUserConfig.class})
 class ApplicationControllerTest {
 
     @Autowired
@@ -30,7 +33,7 @@ class ApplicationControllerTest {
     @DisplayName("없는 id를 조회하면 404를 응답한다")
     void findById_notFound() throws Exception {
         // given
-        given(applicationService.findById(999L))
+        given(applicationService.findById(USER_ID, 999L))
                 .willThrow(new ApplicationNotFoundException(999L));
 
         // when & then
@@ -62,9 +65,9 @@ class ApplicationControllerTest {
     @DisplayName("단건 조회에 성공하면 200과 응답 필드를 돌려준다")
     void findById_success() throws Exception {
         // given
-        Application application = new Application("테스트회사", "백엔드 개발자", ApplicationSource.WANTED,
+        Application application = new Application(new User("me@example.com", "hash"), "테스트회사", "백엔드 개발자", ApplicationSource.WANTED,
                 null, null, null, StageType.APPLIED, "서류 제출", null);
-        given(applicationService.findById(1L)).willReturn(application);
+        given(applicationService.findById(USER_ID, 1L)).willReturn(application);
         ReflectionTestUtils.setField(application, "id", 1L);
         // when & then
         mockMvc.perform(get("/applications/1"))
@@ -79,7 +82,7 @@ class ApplicationControllerTest {
     @DisplayName("합격한 지원 내역의 단계를 바꾸면 409를 응답한다")
     void changeStage_afterFinalized_conflict() throws Exception {
         // given
-        given(applicationService.changeStage(eq(1L), any()))
+        given(applicationService.changeStage(eq(USER_ID), eq(1L), any()))
                 .willThrow(new IllegalStateException("현재 결과=PASSED"));
         String body = """
                 {"stageType": "OFFER", "stageName": "처우 협의"}

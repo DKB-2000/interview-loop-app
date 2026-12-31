@@ -1,9 +1,12 @@
 package com.dkb.interview_loop_app.application;
 
+import com.dkb.interview_loop_app.user.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -47,8 +50,13 @@ public class Application {
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)   // 탈퇴하면 지원 내역도 삭제
+    private User user;
 
-    public Application(String companyName, String position, ApplicationSource source, String jobPostingUrl, LocalDate deadline, LocalDate appliedAt, StageType stageType, String stageName, String memo) {
+    public Application(User user, String companyName, String position, ApplicationSource source, String jobPostingUrl, LocalDate deadline, LocalDate appliedAt, StageType stageType, String stageName, String memo) {
+        this.user = user;
         this.companyName = companyName;
         this.position = position;
         this.source = source;

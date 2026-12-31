@@ -7,15 +7,21 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Optional;
+
 @Repository
 public interface ApplicationRepository extends JpaRepository<Application, Long> {
 
-    @Query("""
-            select a from Application a
-            where (:result is null or a.result = :result)
-              and (:stageType is null or a.stageType = :stageType)
-            """)
-    Page<Application> search(@Param("result") ApplicationResult result,
+    @Query("""                                                                                                                                                                                
+          select a from Application a                                                                                                                                                       
+          where a.user.id = :userId                                                                                                                                                         
+            and (:result is null or a.result = :result)                                                                                                                                     
+            and (:stageType is null or a.stageType = :stageType)                                                                                                                            
+          """)
+    Page<Application> search(@Param("userId") Long userId,
+                             @Param("result") ApplicationResult result,
                              @Param("stageType") StageType stageType,
                              Pageable pageable);
+
+    Optional<Application> findByIdAndUserId(Long id, Long userId);
 }

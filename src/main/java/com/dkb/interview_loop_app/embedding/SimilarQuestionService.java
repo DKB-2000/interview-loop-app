@@ -34,8 +34,8 @@ public class SimilarQuestionService {
         this.props = props;
     }
 
-    public SimilarQuestionsResponse findSimilar(Long questionId) {
-        Question target = questionService.findById(questionId);   // 1. 없으면 404
+    public SimilarQuestionsResponse findSimilar(Long userId, Long questionId) {
+        Question target = questionService.findById(userId, questionId);   // 1. 없으면 404
 
         // 2. 벡터가 없거나 다른 모델로 만든 벡터면 아직 비교할 수 없음 (옛 벡터와 섞으면 점수가 의미 없음)
         boolean ready = embeddingRepository.findById(questionId)

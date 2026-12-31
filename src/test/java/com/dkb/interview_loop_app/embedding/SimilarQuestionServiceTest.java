@@ -1,5 +1,7 @@
 package com.dkb.interview_loop_app.embedding;
 
+import com.dkb.interview_loop_app.user.User;
+import com.dkb.interview_loop_app.user.UserRepository;
 import com.dkb.interview_loop_app.application.Application;
 import com.dkb.interview_loop_app.application.ApplicationRepository;
 import com.dkb.interview_loop_app.application.ApplicationSource;
@@ -48,6 +50,7 @@ class SimilarQuestionServiceTest {
 
     @Autowired SimilarQuestionService similarQuestionService;
     @Autowired QuestionService questionService;
+    @Autowired UserRepository userRepository;
     @Autowired ApplicationRepository applicationRepository;
     @Autowired InterviewRepository interviewRepository;
     @Autowired CategoryRepository categoryRepository;
@@ -61,14 +64,17 @@ class SimilarQuestionServiceTest {
     Long interviewId;
     Long categoryId;
 
+    User user;
+
     @BeforeEach
     void setUp() {
+        user = userRepository.save(new User("me@example.com", "hash"));
         given(embeddingService.embed(TARGET)).willReturn(vectorWithCosine(1.0));
         given(embeddingService.embed(SALARY)).willReturn(vectorWithCosine(0.45));
         given(embeddingService.embed(PLAIN)).willReturn(vectorWithCosine(0.60));
         given(embeddingService.embed(GC)).willReturn(vectorWithCosine(0.30));
 
-        Application application = applicationRepository.save(new Application("새벽소프트", "백엔드 개발자",
+        Application application = applicationRepository.save(new Application(user, "새벽소프트", "백엔드 개발자",
                 ApplicationSource.WANTED, null, null, null, StageType.APPLIED, null, null));
         interviewId = interviewRepository.save(new Interview(application, 1, InterviewFormat.VIDEO,
                 LocalDateTime.of(2026, 12, 18, 14, 0), null)).getId();
@@ -77,7 +83,7 @@ class SimilarQuestionServiceTest {
 
     @AfterEach
     void tearDown() {
-        applicationRepository.deleteAll();   // DB가 면접 → 질문 → 벡터까지 같이 지움 (ON DELETE CASCADE)
+        userRepository.deleteAll();   // DB가 면접 → 질문 → 벡터까지 같이 지움 (ON DELETE CASCADE)
     }
 
     @Test
@@ -88,7 +94,7 @@ class SimilarQuestionServiceTest {
         Question plain = createAndWaitForEmbedding(PLAIN);
         createAndWaitForEmbedding(GC);
 
-        SimilarQuestionsResponse response = similarQuestionService.findSimilar(target.getId());
+        SimilarQuestionsResponse response = similarQuestionService.findSimilar(user.getId(), target.getId());
 
         assertThat(response.status()).isEqualTo(SimilarityStatus.READY);
         // 코사인만 보면 개념 없는 질문(0.60)가 처우(0.45)보다 앞이지만, 같은 개념 보정으로 처우가 1등
@@ -106,7 +112,7 @@ class SimilarQuestionServiceTest {
     void findSimilar_noOtherQuestions_readyAndEmpty() {
         Question target = createAndWaitForEmbedding(TARGET);
 
-        SimilarQuestionsResponse response = similarQuestionService.findSimilar(target.getId());
+        SimilarQuestionsResponse response = similarQuestionService.findSimilar(user.getId(), target.getId());
 
         assertThat(response.status()).isEqualTo(SimilarityStatus.READY);
         assertThat(response.items()).isEmpty();
@@ -117,9 +123,9 @@ class SimilarQuestionServiceTest {
     void findSimilar_noEmbedding_pending() {
         String content = "계산이 실패하는 질문";
         given(embeddingService.embed(content)).willThrow(new IllegalStateException("모델 오류"));
-        Question question = questionService.create(interviewId, new QuestionCreateRequest(categoryId, content, null, 3));
+        Question question = questionService.create(user.getId(), interviewId, new QuestionCreateRequest(categoryId, content, null, 3));
 
-        SimilarQuestionsResponse response = similarQuestionService.findSimilar(question.getId());
+        SimilarQuestionsResponse response = similarQuestionService.findSimilar(user.getId(), question.getId());
 
         assertThat(response.status()).isEqualTo(SimilarityStatus.PENDING);
         assertThat(response.items()).isEmpty();
@@ -133,18 +139,18 @@ class SimilarQuestionServiceTest {
         embedding.update(embedding.getEmbedding(), "old-model");
         embeddingRepository.save(embedding);
 
-        assertThat(similarQuestionService.findSimilar(target.getId()).status()).isEqualTo(SimilarityStatus.PENDING);
+        assertThat(similarQuestionService.findSimilar(user.getId(), target.getId()).status()).isEqualTo(SimilarityStatus.PENDING);
     }
 
     @Test
     @DisplayName("없는 질문이면 QuestionNotFoundException (컨트롤러에서 404)")
     void findSimilar_unknownQuestion_throws() {
-        assertThatThrownBy(() -> similarQuestionService.findSimilar(999_999L))
+        assertThatThrownBy(() -> similarQuestionService.findSimilar(user.getId(), 999_999L))
                 .isInstanceOf(QuestionNotFoundException.class);
     }
 
     private Question createAndWaitForEmbedding(String content) {
-        Question question = questionService.create(interviewId, new QuestionCreateRequest(categoryId, content, null, 3));
+        Question question = questionService.create(user.getId(), interviewId, new QuestionCreateRequest(categoryId, content, null, 3));
         await().atMost(Duration.ofSeconds(5))
                 .until(() -> embeddingRepository.findById(question.getId()).isPresent());
         return question;
